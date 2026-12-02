@@ -4,11 +4,8 @@
  * Markdown says a picture as `![what it is](where it is)`, and an answer
  * about somewhere to eat, a pair of headphones or a species of bird is worth
  * a great deal more with a look at the thing than with a description of it.
- * So a picture goes where the agent wrote it: one written into a paragraph or
- * a list item stands beside that writing, the way a listing puts the photo
- * next to what it is a photo of, and pictures on lines of their own stand
- * where they were written, several in a row together. Each has what the agent
- * called it underneath. It may be on the web or on this machine, since an
+ * So a picture goes where the agent wrote it, and how it stands is worked out
+ * from what is around it: see `picture-layouts.ts`. It may be on the web or on this machine, since an
  * agent that made a chart or saved a photo has only a path to give. One that
  * will not load is simply not there: a broken frame says less than nothing.
  */
@@ -30,14 +27,6 @@ type Local = (path: string, width: number) => Promise<string | null>;
 let local: Local | undefined;
 /** A picture on this machine, once read, by its path. */
 const read = new Map<string, Promise<string | null>>();
-/**
- * Pictures already loaded, kept whole. The board is written again every time
- * anything on it changes, and a fresh `<img>` has no height until it has
- * decoded, so everything under it would jump up and slide back down. The one
- * already decoded is moved into the new writing instead.
- */
-const loaded = new Map<string, HTMLImageElement>();
-
 /** How a picture on this machine is read, seeded once at boot. */
 export function seedLocalPictures(to: Local): void {
   local = to;
@@ -75,62 +64,87 @@ export function pictured(text: string): { text: string; pictures: Picture[] } {
 }
 
 /**
- * Pictures on lines of their own. Right under a paragraph or a list entry
- * they are that writing's own, the way a photo under a listing is of what it
- * lists, so a picture or two goes up beside it; more than that is a gallery
- * and stands as a row. Anywhere else they are a row, or join the row above.
+ * One picture's frame: its `<img>`, and while it is first arriving, the big
+ * pixels it builds itself out of. Kept by where it is, so a board written
+ * again moves the very same frame into the new writing rather than starting
+ * a fresh one that has no height yet and replays its arrival.
  */
-export function hangPictures(into: HTMLElement, pictures: readonly Picture[]): void {
-  if (!pictures.length) return;
-  const last = into.lastElementChild;
-  const side = last?.querySelector(
-    ':scope > .prose-beside-pictures, :scope > .prose-beside > .prose-beside-pictures'
-  );
-  if (side && side.childElementCount + pictures.length <= 2) {
-    for (const one of pictures) side.appendChild(figure(one));
-    return;
+const panes = new Map<string, HTMLElement>();
+/** How wide each picture is for its height, once it has loaded; NaN for one that never will. */
+const shapes = new Map<string, number>();
+const shapeWaits = new Map<string, Array<() => void>>();
+/** Pictures that have already built themselves in once. */
+const built = new Set<string>();
+
+function pane(one: Picture): HTMLElement {
+  const kept = panes.get(one.url);
+  if (kept && !kept.isConnected) {
+    const picture = kept.querySelector('img');
+    if (picture) picture.alt = one.name;
+    return kept;
   }
-  if (last instanceof HTMLElement && pictures.length <= 2) {
-    if (last.classList.contains('prose-para')) {
-      standBeside(last, pictures);
-      return;
-    }
-    const words = last.classList.contains('prose-item') ? last.lastElementChild : null;
-    if (words instanceof HTMLElement && !words.classList.contains('prose-beside')) {
-      standBeside(words, pictures);
-      return;
-    }
+  const frame = document.createElement('span');
+  frame.className = 'pic-pane';
+  frame.appendChild(image(one, frame));
+  if (!kept) panes.set(one.url, frame);
+  return frame;
+}
+
+/** Start a picture loading before anything is drawn with it, so its shape is known. */
+export function preload(one: Picture): void {
+  pane(one);
+}
+
+/** How wide a picture is for its height: a number once known, NaN if it failed, undefined while loading. */
+export function shapeOf(url: string): number | undefined {
+  return shapes.get(url);
+}
+
+/**
+ * True when every one of these pictures has loaded or failed. Otherwise
+ * `then` is called once, the moment the last of them settles.
+ */
+export function shaped(urls: readonly string[], then: () => void): boolean {
+  const missing = urls.filter((url) => !shapes.has(url));
+  if (!missing.length) return true;
+  let left = missing.length;
+  for (const url of missing) {
+    const waits = shapeWaits.get(url) ?? [];
+    waits.push(() => {
+      if (--left === 0) then();
+    });
+    shapeWaits.set(url, waits);
   }
-  const row =
-    last instanceof HTMLElement && last.classList.contains('prose-pictures')
-      ? last
-      : into.appendChild(
-          Object.assign(document.createElement('div'), { className: 'prose-pictures' })
-        );
-  for (const one of pictures) row.appendChild(figure(one));
+  return false;
 }
 
-/** Put pictures beside writing already on the board, where it stands. */
-function standBeside(writing: HTMLElement, pictures: readonly Picture[]): void {
-  const parent = writing.parentElement;
-  const next = writing.nextSibling;
-  if (parent) parent.insertBefore(beside(writing, pictures), next);
+function settleShape(url: string, ratio: number): void {
+  if (shapes.has(url)) return;
+  shapes.set(url, ratio);
+  const waits = shapeWaits.get(url) ?? [];
+  shapeWaits.delete(url);
+  for (const wait of waits) wait();
 }
 
-/** Writing with its own pictures standing beside it. */
-export function beside(writing: HTMLElement, pictures: readonly Picture[]): HTMLElement {
-  const it = document.createElement('div');
-  it.className = 'prose-beside';
-  writing.classList.add('prose-beside-words');
-  const side = document.createElement('div');
-  side.className = 'prose-beside-pictures';
-  for (const one of pictures) side.appendChild(figure(one));
-  it.append(writing, side);
-  return it;
+/**
+ * Something to read rather than look at: a screenshot, a chart, a diagram,
+ * a mockup. Cropping or tilting one throws away the very part it was shown
+ * for, so it stands whole and plain. Said so by its name, or it is a png, an
+ * svg or a gif the agent made on this machine.
+ */
+const READ_NAMED =
+  /screen ?shot|screen|capture|chart|graph|plot|diagram|figure|mock ?up|render|wireframe|ui\b|dashboard|terminal|output|log\b|table/i;
+export function readable(one: Picture): boolean {
+  if (READ_NAMED.test(one.name) || READ_NAMED.test(one.url.split('/').pop() ?? '')) return true;
+  return !/^https?:\/\//.test(one.url) && /\.(png|svg|gif)$/i.test(one.url);
 }
 
-/** One picture with what it was called under it, for wherever it is to stand. */
-export function figure(one: Picture): HTMLElement {
+/**
+ * One picture with what it was called under it, for wherever it is to stand.
+ * `build` has it put itself together out of big pixels the first time it
+ * arrives; `caption` false leaves its name off.
+ */
+export function figure(one: Picture, opts: { build?: boolean; caption?: boolean } = {}): HTMLElement {
   const it = document.createElement('figure');
   it.className = 'prose-picture';
   /* A linked one is an anchor round the picture, so pressing it is the same
@@ -145,17 +159,19 @@ export function figure(one: Picture): HTMLElement {
     holder.addEventListener('click', (event) => event.preventDefault());
     it.appendChild(holder);
   }
-  const kept = loaded.get(one.url);
-  if (kept && !kept.isConnected) {
-    kept.alt = one.name;
-    holder.appendChild(kept);
-  } else {
-    it.hidden = !kept;
-    if (!kept) it.classList.add('prose-picture-new');
-    if (FILM.test(one.url)) it.classList.add('prose-picture-film');
-    holder.appendChild(image(one, it));
-  }
-  if (one.name) {
+  const frame = pane(one);
+  /* A frame last drifting in a window keeps no offset where it stands now. */
+  frame.style.transform = '';
+  if (opts.build) frame.dataset.build = '1';
+  else delete frame.dataset.build;
+  const ready = shapes.get(one.url);
+  if (ready === undefined) {
+    it.hidden = true;
+    it.classList.add('prose-picture-new');
+  } else if (Number.isNaN(ready)) it.hidden = true;
+  if (FILM.test(one.url)) it.classList.add('prose-picture-film');
+  holder.appendChild(frame);
+  if (one.name && opts.caption !== false) {
     const said = document.createElement('figcaption');
     said.textContent = one.name;
     it.appendChild(said);
@@ -163,21 +179,34 @@ export function figure(one: Picture): HTMLElement {
   return it;
 }
 
-function image(one: Picture, it: HTMLElement): HTMLImageElement {
+function image(one: Picture, frame: HTMLElement): HTMLImageElement {
   const picture = document.createElement('img');
   picture.alt = one.name;
   picture.dataset.url = one.url;
   picture.draggable = false;
   picture.referrerPolicy = 'no-referrer';
+  const fail = (): void => {
+    settleShape(one.url, Number.NaN);
+    const it = frame.closest('.prose-picture');
+    if (it instanceof HTMLElement) it.hidden = true;
+  };
   picture.addEventListener(
     'load',
     () => {
-      if (!loaded.get(one.url)?.isConnected) loaded.set(one.url, picture);
-      it.hidden = false;
+      settleShape(one.url, picture.naturalWidth / Math.max(1, picture.naturalHeight));
+      const it = frame.closest('.prose-picture');
+      if (it instanceof HTMLElement) it.hidden = false;
+      if (frame.dataset.build && !built.has(one.url)) {
+        built.add(one.url);
+        /* Only where it can be seen arriving: a long session opening does not
+           put together every picture scrolled away above. */
+        const box = frame.getBoundingClientRect();
+        if (frame.isConnected && box.bottom > 0 && box.top < window.innerHeight) buildIn(frame, picture);
+      }
     },
     { once: true }
   );
-  picture.addEventListener('error', () => it.remove(), { once: true });
+  picture.addEventListener('error', fail, { once: true });
   /* Pressed, it is held up big; dragged across, it is part of a selection. */
   let from = { x: 0, y: 0 };
   picture.addEventListener('pointerdown', (event) => {
@@ -209,10 +238,70 @@ function image(one: Picture, it: HTMLElement): HTMLImageElement {
   else {
     void onThisMachine(one.url).then((src) => {
       if (src) picture.src = src;
-      else it.remove();
+      else fail();
     });
   }
   return picture;
+}
+
+/**
+ * The picture putting itself together the first time it arrives: big square
+ * pixels in the village's own grain, halving until they are the photo. Drawn
+ * on a sheet laid over the picture for about a second and then taken away, so
+ * nothing about it costs anything once it has landed.
+ */
+const BLOCKS = [56, 40, 28, 20, 14, 10, 7, 5, 3, 2];
+function buildIn(frame: HTMLElement, picture: HTMLImageElement): void {
+  const sheet = document.createElement('canvas');
+  sheet.className = 'pic-pixels';
+  frame.appendChild(sheet);
+  const small = document.createElement('canvas');
+  const begun = performance.now();
+  const lasting = 1050;
+  let drawn = '';
+  const tick = (now: number): void => {
+    const f = (now - begun) / lasting;
+    if (f >= 1 || !picture.naturalWidth) {
+      sheet.classList.add('pic-pixels-gone');
+      window.setTimeout(() => sheet.remove(), 260);
+      return;
+    }
+    const block = BLOCKS[Math.min(BLOCKS.length - 1, Math.floor(f * BLOCKS.length))] ?? 2;
+    const w = picture.clientWidth;
+    const h = picture.clientHeight;
+    const key = `${block}|${w}|${h}`;
+    if (key !== drawn && w && h) {
+      drawn = key;
+      sheet.style.left = `${picture.offsetLeft}px`;
+      sheet.style.top = `${picture.offsetTop}px`;
+      sheet.style.width = `${w}px`;
+      sheet.style.height = `${h}px`;
+      sheet.width = w;
+      sheet.height = h;
+      const iw = picture.naturalWidth;
+      const ih = picture.naturalHeight;
+      const fit = getComputedStyle(picture).objectFit;
+      const scale = fit === 'contain' ? Math.min(w / iw, h / ih) : Math.max(w / iw, h / ih);
+      const sw = w / scale;
+      const sh = h / scale;
+      const sx = (iw - sw) / 2;
+      const sy = (ih - sh) / 2;
+      const cw = Math.max(1, Math.ceil(w / block));
+      const ch = Math.max(1, Math.ceil(h / block));
+      small.width = cw;
+      small.height = ch;
+      const sg = small.getContext('2d');
+      const g = sheet.getContext('2d');
+      if (sg && g) {
+        sg.drawImage(picture, sx, sy, sw, sh, 0, 0, cw, ch);
+        g.imageSmoothingEnabled = false;
+        g.clearRect(0, 0, w, h);
+        g.drawImage(small, 0, 0, cw, ch, 0, 0, cw * block, ch * block);
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 /** A picture on this machine, read once at a size, as something an `<img>` can

@@ -17,7 +17,8 @@
 import { mermaidSVG } from '../diagram';
 import { makeDiagramView } from '../diagram-view';
 import { inkRuns, type InkRun } from './motion';
-import { beside, figure, hangPictures, pictured } from './pictures';
+import { gallery, loose, single, type Entry } from './picture-layouts';
+import { figure, pictured, readable, type Picture } from './pictures';
 
 /** A name in code that is a file the board reads well, so pressing it reads it here. */
 const READABLE = /^(?:~\/|\/|\.\/)?[^\s`:*?"<>|]+\.(?:md|markdown|csv)$/i;
@@ -216,16 +217,99 @@ export function prose(
       if (anchor && !window.getSelection()?.toString()) link(anchor.href);
     });
   }
-  blocksOf(text).forEach((block, i) => {
+  const blocks = blocksOf(text);
+  const read = blocks.map((block) =>
+    block.kind === 'para' || block.kind === 'item'
+      ? (({ text: words, pictures }) => ({ block, words, pics: pictures }))(pictured(block.text))
+      : { block, words: '', pics: [] as Picture[] }
+  );
+  const worded = (at: number): boolean => {
+    const one = read[at];
+    return !!one && (one.block.kind === 'para' || one.block.kind === 'item') && !!one.words;
+  };
+  const lone = (at: number): boolean => {
+    const one = read[at];
+    return (
+      !!one &&
+      (one.block.kind === 'para' || one.block.kind === 'item') &&
+      !one.words &&
+      one.pics.length === 1
+    );
+  };
+  /* One thing with its own picture: writing holding a picture, writing with a
+     picture on the line under it, or a heading over a picture and writing. */
+  const entryAt = (
+    at: number
+  ): { title?: number; pic: Picture; words: number; end: number } | null => {
+    let j = at;
+    let title: number | undefined;
+    if (read[j]?.block.kind === 'heading' && read[j + 1]) title = j++;
+    const here = read[j];
+    if (!here) return null;
+    if (worded(j) && here.pics.length === 1) return { title, pic: here.pics[0] as Picture, words: j, end: j + 1 };
+    if (worded(j) && !here.pics.length && lone(j + 1)) {
+      return { title, pic: read[j + 1]?.pics[0] as Picture, words: j, end: j + 2 };
+    }
+    if (title !== undefined && lone(j) && worded(j + 1) && !read[j + 1]?.pics.length) {
+      return { title, pic: here.pics[0] as Picture, words: j + 1, end: j + 2 };
+    }
+    return null;
+  };
+  const headingText = (at: number): string => {
+    const one = read[at]?.block;
+    return one?.kind === 'heading' ? one.text : '';
+  };
+
+  for (let i = 0; i < read.length; ) {
+    const run: Array<{ title?: number; pic: Picture; words: number; end: number }> = [];
+    for (let k = i; ; ) {
+      const found = entryAt(k);
+      if (!found) break;
+      run.push(found);
+      k = found.end;
+    }
+    if (run.length >= 2 && !run.some((one) => readable(one.pic))) {
+      const entries: Entry[] = run.map((one) => ({
+        pic: one.pic,
+        title: one.title !== undefined ? headingText(one.title) : undefined,
+        writing: written('p', `${id}#${one.words}`, read[one.words]?.words ?? '', fresh),
+      }));
+      into.appendChild(gallery(entries));
+      i = run[run.length - 1]?.end ?? i + 1;
+      continue;
+    }
+    if (run.length) {
+      for (const one of run) {
+        if (one.title !== undefined) setBlock(one.title, read[one.title]?.block as Block, '');
+        setBlock(one.words, read[one.words]?.block as Block, read[one.words]?.words ?? '');
+        into.appendChild(single(one.pic));
+      }
+      i = run[run.length - 1]?.end ?? i + 1;
+      continue;
+    }
+    const here = read[i];
+    if (!here) break;
+    if ((here.block.kind === 'para' || here.block.kind === 'item') && here.pics.length) {
+      if (here.words) setBlock(i, here.block, here.words);
+      /* Pictures on lines of their own, one after another, stand together. */
+      const pics = [...here.pics];
+      let k = i + 1;
+      if (!here.words) {
+        while (read[k] && !read[k]?.words && read[k]?.pics.length) pics.push(...(read[k++]?.pics ?? []));
+      }
+      into.appendChild(loose(pics));
+      i = k;
+      continue;
+    }
+    setBlock(i, here.block, here.words);
+    i++;
+  }
+
+  function setBlock(i: number, block: Block, words: string): void {
     const part = `${id}#${i}`;
     switch (block.kind) {
       case 'para': {
-        const { text: words, pictures } = pictured(block.text);
-        if (!words) hangPictures(into, pictures);
-        else {
-          const para = written('p', part, words, fresh);
-          into.appendChild(pictures.length ? beside(para, pictures) : para);
-        }
+        into.appendChild(written('p', part, words, fresh));
         return;
       }
       case 'heading':
@@ -243,13 +327,7 @@ export function prose(
         const mark = document.createElement('span');
         mark.className = block.mark === '·' ? 'prose-mark prose-bullet' : 'prose-mark prose-number';
         mark.textContent = block.mark;
-        const { text: words, pictures } = pictured(block.text);
-        if (!words) {
-          hangPictures(into, pictures);
-          return;
-        }
-        const said = written('span', part, words, fresh);
-        item.append(mark, pictures.length ? beside(said, pictures) : said);
+        item.append(mark, written('span', part, words, fresh));
         into.appendChild(item);
         return;
       }
@@ -270,7 +348,7 @@ export function prose(
       case 'table':
         into.appendChild(table(block));
     }
-  });
+  }
 }
 
 /**

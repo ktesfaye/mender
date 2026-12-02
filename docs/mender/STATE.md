@@ -268,6 +268,18 @@ that writing, and pictures can be files on this machine too. Driven: "the top
 5 brunch spots near me and their top foods" came back with each place's dish
 beside its own entry.
 
+Beside its writing turned out weird and ugly with real answers: covers cropped
+landscape in a lane on the right with holes beside one-line titles. Pictures
+now stand by what they are (`picture-layouts.ts`): a cover flow for tall things
+each with their writing, windows with the writing laid over wide photos, a
+tilting collage for a bunch with no writing, one picture wide on its own, and
+screenshots and charts whole and plain; every one but the last builds in out
+of big pixels on arrival. Driven in a dev window against a fake agent streaming
+six books, four Lisbon places with headings and a web photo, a pile of five,
+one photo, and a screenshot with a chart: each took its layout while
+streaming, the flow turned on a sideways swipe while up and down scrolled the
+column, windows drifted, tiles tilted, and the pixels played on a fresh load.
+
 The same note now also says the session is running on his own Mac and can see
 and work every app on it itself, by screenshot, AppleScript, System Events and
 clicks, his real signed-in Chrome for anything on the web, so it does a step

@@ -677,11 +677,23 @@ Arrows walk it, return or tab picks, escape closes it and keeps what you wrote.
 Markdown writes one as a caption and an address, on the web or a path on
 this machine, and an answer about where to eat, a pair of headphones or a
 bird says far more with a look at the thing than with a description of it.
-A picture written into a paragraph or a list entry, or on a line of its own
-right under one, stands beside that writing, the way a listing puts the
-photo next to what it is a photo of; more than two together, or anywhere
-else, stand where they were written, several in a row, each with its
-caption under it, and one that will not load is simply not there.
+How they stand is worked out from what is around them, never chosen.
+Several things that each come with their own writing, and are taller than
+wide, covers or posters or something to buy, stand as a cover flow: a turned
+row on a floor that reflects them, the one facing you with its writing set
+under it, turned by a sideways swipe or by pressing one off to the side,
+while up and down still scroll the answer, and an old answer turns the same
+as the newest. The same with wide photos, places and food, are windows the
+width of the column with the writing laid over the photo, the photo drifting
+slower than the words as the column scrolls and the words sliding in as each
+comes into view. A bunch of pictures with no writing each is a collage across
+the column, the first one biggest, each tile leaning toward the pointer and
+catching the light. One picture on its own stands wide where it was written.
+Every one of them puts itself together out of big square pixels, the
+village's own grain, the first time it arrives where it can be seen. Anything
+to read rather than look at, a screenshot, a chart, a mockup, is never
+cropped, tilted or built in: it stands whole and plain with a thin edge. One
+that will not load is simply not there.
 Pressing one holds it up over the whole window, as big as it fits, on a dark
 blurred ground with its own bar underneath, so nothing sits on the picture: the
 caption, the other pictures to step between, and zoom (minus, plus, fit, 1:1,
