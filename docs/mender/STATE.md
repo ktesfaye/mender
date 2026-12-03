@@ -280,6 +280,12 @@ one photo, and a screenshot with a chart: each took its layout while
 streaming, the flow turned on a sideways swipe while up and down scrolled the
 column, windows drifted, tiles tilted, and the pixels played on a fresh load.
 
+Things to read that each came with a sentence, four journal page mockups in a
+real session, still stacked one tall page at a time between their sentences,
+so the answer read like scrolling a PDF. They now stand side by side in one
+row, each sentence over its own page. Driven with a fake agent sending four
+pages that way: all four in one row on screen with their writing lined up.
+
 The same note now also says the session is running on his own Mac and can see
 and work every app on it itself, by screenshot, AppleScript, System Events and
 clicks, his real signed-in Chrome for anything on the web, so it does a step

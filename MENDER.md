@@ -692,7 +692,10 @@ catching the light. One picture on its own stands wide where it was written.
 Every one of them puts itself together out of big square pixels, the
 village's own grain, the first time it arrives where it can be seen. Anything
 to read rather than look at, a screenshot, a chart, a mockup, is never
-cropped, tilted or built in: it stands whole and plain with a thin edge. One
+cropped, tilted or built in: it stands whole and plain with a thin edge, and
+several of them each with their own writing, pages of a journal say, stand
+side by side in one row, each one's writing over its own page, rather than a
+tall stack scrolled through between sentences. One
 that will not load is simply not there.
 Pressing one holds it up over the whole window, as big as it fits, on a dark
 blurred ground with its own bar underneath, so nothing sits on the picture: the

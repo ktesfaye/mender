@@ -17,7 +17,7 @@
 import { mermaidSVG } from '../diagram';
 import { makeDiagramView } from '../diagram-view';
 import { inkRuns, type InkRun } from './motion';
-import { gallery, loose, single, type Entry } from './picture-layouts';
+import { gallery, loose, sheets, single, type Entry } from './picture-layouts';
 import { figure, pictured, readable, type Picture } from './pictures';
 
 /** A name in code that is a file the board reads well, so pressing it reads it here. */
@@ -268,13 +268,13 @@ export function prose(
       run.push(found);
       k = found.end;
     }
-    if (run.length >= 2 && !run.some((one) => readable(one.pic))) {
+    if (run.length >= 2) {
       const entries: Entry[] = run.map((one) => ({
         pic: one.pic,
         title: one.title !== undefined ? headingText(one.title) : undefined,
         writing: written('p', `${id}#${one.words}`, read[one.words]?.words ?? '', fresh),
       }));
-      into.appendChild(gallery(entries));
+      into.appendChild(run.some((one) => readable(one.pic)) ? sheets(entries) : gallery(entries));
       i = run[run.length - 1]?.end ?? i + 1;
       continue;
     }

@@ -13,8 +13,10 @@
  *   the photo drifting slower than the writing laid over it.
  * - A bunch of pictures with no writing each: a collage that tilts toward you.
  * - One picture on its own: it stands wide where it was written.
- * - Anything to read rather than look at (a screenshot, a chart): whole and
- *   plain, never cropped or tilted.
+ * - Anything to read rather than look at (a screenshot, a chart, a page):
+ *   whole and plain, never cropped or tilted. Several of those, each with
+ *   its own writing, stand side by side as sheets, each one's writing over
+ *   it, rather than a tall stack you scroll through between sentences.
  *
  * Every one but the last builds itself in out of big pixels the first time it
  * arrives (`pictures.ts`).
@@ -66,6 +68,28 @@ function titled(entry: Entry): HTMLElement | null {
   const it = div('pic-title');
   it.textContent = name;
   return it;
+}
+
+/* ----------------------------------------------------------------- sheets */
+
+/**
+ * Things to read, each with its own writing: side by side, the writing of
+ * each over its own picture, every picture whole and the same height so the
+ * row reads as a row. Pressing one holds it up to be read at full size.
+ */
+export function sheets(entries: readonly Entry[]): HTMLElement {
+  const row = div('pic-sheets');
+  row.style.setProperty('--across', String(Math.min(entries.length, 4)));
+  for (const entry of entries) {
+    const sheet = div('pic-sheet');
+    const words = div('pic-sheet-words');
+    const title = entry.title ? titled(entry) : null;
+    if (title) words.appendChild(title);
+    words.appendChild(entry.writing);
+    sheet.append(words, figure(entry.pic, { caption: false }));
+    row.appendChild(sheet);
+  }
+  return row;
 }
 
 /* ---------------------------------------------------------------- gallery */

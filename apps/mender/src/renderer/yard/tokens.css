@@ -1733,7 +1733,7 @@ button.settings-row:hover .settings-row-main {
 .yard .pic-plain img {
   width: auto;
   max-width: 100%;
-  max-height: 560px;
+  max-height: 420px;
   aspect-ratio: auto;
   object-fit: contain;
   border-radius: 4px;
@@ -1741,6 +1741,44 @@ button.settings-row:hover .settings-row-main {
   box-shadow:
     0 0 0 1px rgba(244, 227, 192, 0.18),
     0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* Sheets: things to read side by side, each one's writing over it, the
+   writing and the pictures each lined up across the row. */
+.yard .pic-sheets {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 3), minmax(0, 1fr));
+  column-gap: 22px;
+  row-gap: 30px;
+  margin: 0.5em 0 0.2em;
+}
+.yard .pic-sheet {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  row-gap: 12px;
+  min-width: 0;
+}
+.yard .pic-sheet-words {
+  align-self: end;
+  font-size: 0.8em;
+  line-height: 1.55;
+}
+.yard .pic-sheet .prose-picture {
+  align-self: start;
+}
+.yard .pic-sheet img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 320px;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: left top;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  filter: drop-shadow(0 0 1px rgba(244, 227, 192, 0.35)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
 }
 
 /* Holding the room of a gallery whose pictures have not all loaded yet. */
