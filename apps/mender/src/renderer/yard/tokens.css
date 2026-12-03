@@ -1781,6 +1781,45 @@ button.settings-row:hover .settings-row-main {
   filter: drop-shadow(0 0 1px rgba(244, 227, 192, 0.35)) drop-shadow(0 10px 18px rgba(0, 0, 0, 0.5));
 }
 
+/* A lone picture with the writing after it alongside: picture left, words
+   right, unless the picture is wide, when the words go back under it. */
+.yard .pic-aside {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+}
+.yard .pic-aside > .prose-picture,
+.yard .pic-aside > .pic-plain {
+  flex: 0 0 auto;
+  max-width: 44%;
+  margin: 0.3em 0 0;
+}
+.yard .pic-aside > .pic-plain .prose-picture {
+  max-width: 100%;
+}
+.yard .pic-aside img {
+  max-height: 380px;
+}
+.yard .pic-aside-words {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  row-gap: 1.1em;
+}
+.yard .pic-aside-wide {
+  flex-direction: column;
+  gap: 1.1em;
+}
+.yard .pic-aside-wide > .prose-picture,
+.yard .pic-aside-wide > .pic-plain {
+  max-width: 100%;
+}
+.yard .pic-aside-wide img {
+  max-height: 520px;
+}
+
 /* Holding the room of a gallery whose pictures have not all loaded yet. */
 .yard .pic-waiting {
   min-height: 320px;

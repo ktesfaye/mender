@@ -688,7 +688,10 @@ width of the column with the writing laid over the photo, the photo drifting
 slower than the words as the column scrolls and the words sliding in as each
 comes into view. A bunch of pictures with no writing each is a collage across
 the column, the first one biggest, each tile leaning toward the pointer and
-catching the light. One picture on its own stands wide where it was written.
+catching the light. One picture on its own takes the writing after it alongside, the picture on
+the left and the words on the right, so a tall page never stands over a hole
+with what it is about pushed under it; one wider than tall stands wide across
+the column with the words under it.
 Every one of them puts itself together out of big square pixels, the
 village's own grain, the first time it arrives where it can be seen. Anything
 to read rather than look at, a screenshot, a chart, a mockup, is never

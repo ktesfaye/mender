@@ -286,6 +286,12 @@ so the answer read like scrolling a PDF. They now stand side by side in one
 row, each sentence over its own page. Driven with a fake agent sending four
 pages that way: all four in one row on screen with their writing lined up.
 
+A single tall page still stood alone at full height with a hole beside it and
+its writing pushed under. A lone picture now takes the writing after it
+alongside, picture left and words right, and only a wide one goes back across
+the column. Driven with a fake agent sending one tall page and two paragraphs:
+the page on the left, both paragraphs beside it.
+
 The same note now also says the session is running on his own Mac and can see
 and work every app on it itself, by screenshot, AppleScript, System Events and
 clicks, his real signed-in Chrome for anything on the web, so it does a step

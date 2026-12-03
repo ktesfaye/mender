@@ -18,7 +18,7 @@ import { mermaidSVG } from '../diagram';
 import { makeDiagramView } from '../diagram-view';
 import { inkRuns, type InkRun } from './motion';
 import { gallery, loose, sheets, single, type Entry } from './picture-layouts';
-import { figure, pictured, readable, type Picture } from './pictures';
+import { figure, pictured, readable, shapeOf, shaped, type Picture } from './pictures';
 
 /** A name in code that is a file the board reads well, so pressing it reads it here. */
 const READABLE = /^(?:~\/|\/|\.\/)?[^\s`:*?"<>|]+\.(?:md|markdown|csv)$/i;
@@ -305,6 +305,8 @@ export function prose(
     i++;
   }
 
+  besideWriting(into);
+
   function setBlock(i: number, block: Block, words: string): void {
     const part = `${id}#${i}`;
     switch (block.kind) {
@@ -348,6 +350,41 @@ export function prose(
       case 'table':
         into.appendChild(table(block));
     }
+  }
+}
+
+/**
+ * A picture standing on its own takes the writing after it alongside, the
+ * picture on the left and the words on the right, so a tall page never stands
+ * over a hole with what it is about pushed under it. Once the picture turns
+ * out to be wider than tall it goes back across the whole column, the words
+ * under it.
+ */
+const ALONGSIDE = new Set(['prose-para', 'prose-item', 'prose-quote']);
+function besideWriting(into: HTMLElement): void {
+  for (const lone of [...into.querySelectorAll<HTMLElement>(':scope > .pic-single, :scope > .pic-plain')]) {
+    const pictures = lone.matches('.pic-single') ? [lone] : [...lone.children];
+    if (pictures.length !== 1) continue;
+    const after: HTMLElement[] = [];
+    for (let next = lone.nextElementSibling; next instanceof HTMLElement && after.length < 4; next = next.nextElementSibling) {
+      if (![...next.classList].some((name) => ALONGSIDE.has(name))) break;
+      after.push(next);
+    }
+    if (!after.length) continue;
+    const pair = document.createElement('div');
+    pair.className = 'pic-aside';
+    const words = document.createElement('div');
+    words.className = 'pic-aside-words';
+    into.insertBefore(pair, lone);
+    words.append(...after);
+    pair.append(lone, words);
+    const url = pair.querySelector<HTMLImageElement>('img')?.dataset.url;
+    if (!url) continue;
+    const settle = (): void => {
+      const ratio = shapeOf(url);
+      pair.classList.toggle('pic-aside-wide', ratio !== undefined && ratio > 1.15);
+    };
+    if (shaped([url], settle)) settle();
   }
 }
 
