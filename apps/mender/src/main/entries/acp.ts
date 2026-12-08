@@ -244,7 +244,18 @@ const NEVER_FOR_A_LEAD = [
   'SlashCommand',
 ];
 
-const everyone = `${BOARD}\n\n${ASKING}\n\n${HANDS}\n\n${WAITING}\n\n${STARTING}\n\n${SESSIONS}\n\n${MODEL}\n\n${READING}\n\n${DRAFTING}`;
+/**
+ * The village's own skills (`/mender:designs`), carried inside the app as a
+ * Claude Code plugin rather than installed into anybody's ~/.claude, so every
+ * machine Mender is installed on has them and a release is what updates them.
+ */
+function villageSkills() {
+  const tools = process.env.MENDER_TOOLS_DIR;
+  if (!tools) return {};
+  return { claudeCode: { options: { plugins: [{ type: 'local', path: `${tools}/mender` }] } } };
+}
+
+const everyone =`${BOARD}\n\n${ASKING}\n\n${HANDS}\n\n${WAITING}\n\n${STARTING}\n\n${SESSIONS}\n\n${MODEL}\n\n${READING}\n\n${DRAFTING}`;
 
 void runWireComponentWorker(
   createAcpComponent({
@@ -268,6 +279,7 @@ void runWireComponentWorker(
       }
       return {
         systemPrompt: { append: role?.role === 'crew' ? `${everyone}\n\n${CREW}` : everyone },
+        ...villageSkills(),
       };
     },
     /* The agent's own servers could hold anything, including a way to edit
