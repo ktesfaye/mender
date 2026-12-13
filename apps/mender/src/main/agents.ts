@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { open } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';
@@ -1120,6 +1121,27 @@ export function createAgents(
     }
   }, IDLE_SWEEP_MS);
   sweep.unref?.();
+
+  /** Detached commands Claude cannot see are found by asking the machine what is running. */
+  let looked = '';
+  const lookAtProcesses = setInterval(() => {
+    const waiting = [...houses.values()].some((house) =>
+      peek(house.state).told.deeds.some((one) => one.detached)
+    );
+    if (!waiting) return;
+    execFile('ps', ['-axo', 'command'], { maxBuffer: 16 * 1024 * 1024 }, (_error, out) => {
+      if (!out) return;
+      processList = out;
+      const signature = [...houses.values()]
+        .flatMap((house) => peek(house.state).told.deeds.filter((one) => one.detached))
+        .map((one) => `${one.id}${stillGoing(one.detached ?? '') ? 1 : 0}`)
+        .join();
+      if (signature === looked) return;
+      looked = signature;
+      for (const house of houses.values()) house.refresh();
+    });
+  }, 5000);
+  lookAtProcesses.unref?.();
 
   const forgetCarryOn = (task: string): void => {
     if (!(task in carryOns)) return;
@@ -3706,7 +3728,11 @@ function helpersIn<T extends { errands: Errand[]; deeds: Deed[] }>(
   return {
     ...told,
     deeds: told.deeds.map((one) =>
-      one.job && isAway(one.job.call) ? { ...one, job: { ...one.job, away: true } } : one
+      one.job && isAway(one.job.call)
+        ? { ...one, job: { ...one.job, away: true } }
+        : one.detached && !one.running && stillGoing(one.detached)
+          ? { ...one, running: true, background: true, job: { call: one.id } }
+          : one
     ),
     errands: told.errands
       .filter((one) => !isAway(one.call))
@@ -3993,6 +4019,9 @@ function toldFrom(
     ...((node.kind === 'execute-tool-call' || node.kind === 'unknown-tool-call') && node.background
       ? { background: true, job: jobFrom(node.toolCallId, node.outputText, at) }
       : {}),
+    ...(node.kind === 'execute-tool-call' && !node.background && node.status !== 'running'
+      ? detachedOf(node.command)
+      : {}),
     ...(failed === 'wrong' ? { wrong: true } : failed === 'held' ? { held: true } : {}),
     ...(path ? { path } : {}),
     ...(diff ? { diff } : {}),
@@ -4020,6 +4049,34 @@ function jobFrom(call: string, said: string | undefined, at: number): NonNullabl
     ...(at ? { since: at } : {}),
   };
 }
+
+/**
+ * A command the agent sent off on its own, `nohup`, `setsid`, `disown` or a
+ * trailing `&`. Claude thinks it finished the moment it returned, so the only
+ * way to know it is still going is to look for it in the process list, by the
+ * first few words of what it ran.
+ */
+function detachedOf(command: string | undefined): { detached: string } | Record<string, never> {
+  if (command?.includes('tools/install.sh')) return {};
+  if (!command || !/\b(nohup|setsid|disown)\b|&\s*(\)|;|$)/.test(command.trim())) return {};
+  const first = command
+    .split(/&&|;|\n/)
+    .map((part) =>
+      part
+        .replace(/\b(nohup|setsid|disown)\b|\d?>>?\s*\S+|2>&1|&\s*$/g, '')
+        .replace(/^\s*(ba|z)?sh -c\s*/, '')
+        .replace(/['"()]/g, '')
+        .trim()
+    )
+    .find((part) => part && !/^(cd|export|source|echo|sleep)\b/.test(part));
+  const bit = first?.split(/\s+/).slice(0, 3).join(' ');
+  return bit && bit.length >= 8 ? { detached: bit } : {};
+}
+
+/** The machine's process list as of the last look, for telling a detached command is still going. */
+let processList = '';
+/** Until the first look it is taken as going, so a turn never flashes done first. */
+const stillGoing = (bit: string): boolean => !processList || processList.includes(bit);
 
 /** What stopping a background command names: Claude's id for it, when there is one. */
 function jobOf(house: House | undefined, call: string): string | undefined {

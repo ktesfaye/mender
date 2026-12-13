@@ -347,6 +347,12 @@ export const deedSchema = z.object({
       away: z.boolean().optional(),
     })
     .optional(),
+  /**
+   * A command the agent detached from its own shell (`nohup`, `setsid`, a
+   * trailing `&`), which Claude counts as finished at once. This is the bit
+   * of it to look for in the machine's process list to tell it is still going.
+   */
+  detached: z.string().optional(),
   wrong: z.boolean().optional(),
   /** Never ran: the permission check or a hook would not let it. */
   held: z.boolean().optional(),
