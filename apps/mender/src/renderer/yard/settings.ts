@@ -288,7 +288,7 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
     const ended = now.history?.length ?? 0;
     sub(
       'sessions',
-      now.project.keepsTranscripts === true
+      now.project.keepsTranscripts !== false
         ? ended
           ? `kept · ${ended} ended`
           : 'kept when they end'
@@ -486,7 +486,7 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
 
   // ── sessions ─────────────────────────────────────────────────────────────
   function drawEnding(): void {
-    const keeps = now.project.keepsTranscripts === true;
+    const keeps = now.project.keepsTranscripts !== false;
     const choices = el('div', 'st-seg');
     choices.append(
       chip('Delete what was said', !keeps, () => void does.keepTranscripts(false)),
@@ -503,7 +503,7 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   }
 
   function drawHistory(): void {
-    const keeps = now.project.keepsTranscripts === true;
+    const keeps = now.project.keepsTranscripts !== false;
     const entries = now.history;
     if (!entries) {
       history.fill([hintLine('Reading what has ended here…')]);

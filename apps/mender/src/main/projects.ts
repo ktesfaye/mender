@@ -593,7 +593,7 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
         projects.map((project) => {
           if (project.id !== id) return project;
           const { keepsTranscripts: _k, ...bare } = project;
-          return keeps ? { ...bare, keepsTranscripts: true } : bare;
+          return keeps ? bare : { ...bare, keepsTranscripts: false };
         })
       );
     },

@@ -557,9 +557,9 @@ export function createTasks(
   };
 
   /** Whether what was said in this project's sessions goes with them when
-      they come down. It does, unless the project says to keep it. */
+      they come down. It is kept, unless the project says to delete it. */
   const forgets = async (project: string): Promise<boolean> =>
-    !(await projects.list()).find((each) => each.id === project)?.keepsTranscripts;
+    (await projects.list()).find((each) => each.id === project)?.keepsTranscripts === false;
 
   const save = async (tasks: Task[]): Promise<Task[]> => {
     await store.set(KEY, tasks as unknown as never);
