@@ -62,7 +62,7 @@ const ASKING = [
  * What the agent is told about the Mac it runs on. A session here inherits
  * Mender's own Screen Recording, Accessibility and Automation grants, so it
  * can see and drive every other app, but nothing said so and every session
- * fell back to handing him a list of clicks. Chrome is named because it is
+ * fell back to handing him a list of clicks. Arc is named because it is
  * where his logins live, and a fresh profile has none of them.
  */
 const HANDS = [
@@ -73,8 +73,9 @@ const HANDS = [
   'the person to click, open, copy, toggle or type something in an app, and never ask them to do a',
   'step "manually": do it yourself, look at a screenshot to confirm it worked, and only ask when it',
   'truly needs their hands (a password, a Touch ID prompt, a physical device). For websites, use',
-  'their real Google Chrome, where they are signed in, via osascript (tell application "Google',
-  'Chrome" ... execute javascript); never launch a separate or blank Chrome profile.',
+  'their real Arc browser, where they are signed in, via osascript (tell application "Arc" to tell',
+  'front window to make new tab with properties {URL:...}, then tell its active tab to execute',
+  'javascript); never use Chrome or launch a separate or blank browser profile.',
 ].join(' ');
 
 /**
