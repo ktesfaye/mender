@@ -6685,6 +6685,17 @@ async function boot(): Promise<void> {
           if (!board.here) go(`workspace:${board.id}`);
           return true;
         }
+        /* Command and a side arrow is the browser's back and forward, the same
+           walk command-[ and command-] already take. */
+        if (
+          event.metaKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
+        ) {
+          go(event.key === 'ArrowLeft' ? 'do:back' : 'do:forward');
+          return true;
+        }
         const hanging = open ? tasksOn(open.district).length : projects.length;
         /* Command-shift-comma reads as a comma on some keyboards rather than
            the < it is printed with, and command-comma alone is settings. */
