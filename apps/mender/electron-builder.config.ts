@@ -29,6 +29,13 @@ const config: Configuration = {
   asarUnpack: ['out/main/adapters/**', 'assets/tools/**', '**/*.node'],
   mac: {
     category: 'public.app-category.developer-tools',
+    /* Signed with a fixed local certificate rather than ad hoc. macOS keys the
+       Screen Recording and Accessibility grants to the signature, and an ad-hoc
+       one changes with every build: each rebuild left the toggles showing on in
+       System Settings while quietly refusing every session's screenshot and
+       click. A self-signed certificate is the same on every build, so the grant
+       is given once and kept. */
+    identity: 'Amp Local Signing',
     hardenedRuntime: true,
     entitlements: 'build/entitlements.mac.plist',
     entitlementsInherit: 'build/entitlements.mac.plist',
