@@ -6693,6 +6693,16 @@ async function boot(): Promise<void> {
           !event.altKey &&
           (event.key === 'ArrowLeft' || event.key === 'ArrowRight')
         ) {
+          /* With something written the arrow is the line's own, start and end
+             of it, the way it is in every text box. */
+          const into = event.target instanceof HTMLElement ? event.target : null;
+          const typed =
+            into instanceof HTMLInputElement || into instanceof HTMLTextAreaElement
+              ? into.value
+              : into?.isContentEditable
+                ? (into.textContent ?? '')
+                : '';
+          if (typed.length > 0 || yard.line.written().length > 0) return false;
           go(event.key === 'ArrowLeft' ? 'do:back' : 'do:forward');
           return true;
         }
