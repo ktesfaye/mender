@@ -5,6 +5,7 @@ import { app, BrowserWindow, powerMonitor } from 'electron';
 import { MENDER_WATCH_CHANNEL, type Watching } from '../shared/channels';
 import { createAgents } from './agents';
 import { createAgentsController } from './agents-controller';
+import { keepClaudeFresh } from './fresh-claude';
 import { createAppSettings } from './app-settings';
 import { createAppSettingsController } from './app-settings-controller';
 import { watchForAttention } from './attend';
@@ -123,6 +124,7 @@ export async function main(): Promise<void> {
   watchDockBadge({ scope, agents, moods });
   watchDockFire({ scope, agents, moods });
   watchStayingAwake({ scope, agents, moods });
+  keepClaudeFresh(scope, agents);
   scope.add(watchStrays(logger('strays')));
   const changes = createChanges(runtimes);
   const finding = createFinding(runtimes, projects);

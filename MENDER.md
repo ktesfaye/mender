@@ -1181,7 +1181,10 @@ nothing, since the repository is public and the work laptop has no `gh` and
 never will, whether there is one newer than itself, when it opens and
 every few hours after, fetches it quietly and swaps it in the next time it is
 quit. The foot of the windmill's rail says which Mender this is and "check for
-updates"; once a newer one is waiting it says "restart into" it instead.
+updates"; once a newer one is waiting it says "restart into" it instead. The Claude Code every
+session runs is kept current the same way, a minute after the village opens
+and every few hours after, because Claude Code only updates itself from a
+terminal and a village session never is one.
 
 **It reaches him even when he has looked away.** A villager who asks him
 something, finishes what it was doing, or breaks, while the window is not the
