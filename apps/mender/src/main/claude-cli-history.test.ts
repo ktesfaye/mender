@@ -18,6 +18,17 @@ describe('claudeProjectDirName', () => {
 });
 
 describe('parseClaudeSessionLines', () => {
+  it('counts what was said mid-turn, and nothing the CLI told itself', () => {
+    const queued = (humanTurn: boolean, text: string) =>
+      JSON.stringify({
+        type: 'attachment',
+        attachment: { type: 'queued_command', humanTurn, prompt: [{ type: 'text', text }] },
+      });
+    const meta = JSON.stringify({ type: 'user', isMeta: true, message: { content: 'a skill' } });
+    expect(parseClaudeSessionLines([meta, queued(false, 'a notice')]).title).toBeNull();
+    expect(parseClaudeSessionLines([meta, queued(true, 'and the icon')]).title).toBe('and the icon');
+  });
+
   it('reads a turn written as text blocks, skipping tool results', () => {
     const lines = [
       JSON.stringify({

@@ -573,20 +573,24 @@ that isn't signed in opens the same one-time code `gh` itself would give you
 in a terminal — where it is, and removing it. A project that has just moved
 in opens it first.
 
-**Taking a session down takes what was said in it too.** Unless a project
-says otherwise, a session coming down, by its own card, with its workspace,
+**What was said in a session is kept when it comes down, unless its project
+says to delete it.** A project's settings carry it under their own heading
+near the top, "when a session ends". Kept, the ledger of every session taken
+down there fills, newest first, each saying how long ago in words, and
+pressing one reads its whole conversation back off the agent's own
+transcript, plainly, right there in the window, nothing woken and no worktree
+needed. How long those transcripts last is Claude Code's own setting, the
+windmill's "forget old sessions after", and one it has thrown away says it is
+gone. Deleted, a session coming down, by its own card, with its workspace,
 with its project, by starting over or by changing who works in it, takes its
 whole conversation off the machine: the agent's own transcript wherever it
 was had, its helpers' transcripts beside it, the copies of files it kept for
 undoing, its shell's environment, the pictures handed to it, its recap, what
 it made, its half-written line and anything Mender had worked out about it.
-The CLI writes a last few lines on its way out, so the transcript is looked
-for again a little after, until nothing comes back. A project's settings
-turn that round under their own heading near the top, "when a session
-ends", which says which it does and offers the other: kept, the ledger of every session taken down there fills, newest first, each
-saying how long ago in words, and pressing one reads its whole conversation
-back, plainly, right there in the window, nothing woken and no worktree
-needed. Escape steps back out to settings. A session opened as its own
+One that command-shift-T could still bring back is held until the app next
+starts. The CLI writes a last few lines on its way out, so the transcript is
+looked for again a little after, until nothing comes back.
+Escape steps back out to settings. A session opened as its own
 terminal is a plain shell running whatever was typed in it, so what a
 Claude started by hand in there writes is not the village's to find.
 

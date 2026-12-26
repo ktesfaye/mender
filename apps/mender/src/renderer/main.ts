@@ -39,7 +39,7 @@ import type { Task, Workspace } from '@shared/tasks';
 import type { UpdateState } from '@shared/updates';
 import { branchMade, branchUnmade, unbranchMade } from './board/branch';
 import { browsing, openPage, safe as safeAddress } from './board/browsing';
-import { counted, openCard, transcriptMarkdown, turnsOf, type LiveCard } from './board/card';
+import { counted, openCard, transcriptMarkdown, type LiveCard } from './board/card';
 import { lineNumberOf, opening, readOut, unreadable, type Noting } from './board/changed';
 import { committing } from './board/committing';
 import { conflict, conflictMessage } from './board/conflict';
@@ -2800,8 +2800,8 @@ async function boot(): Promise<void> {
         readHistory: async (id) => {
           const entry = state.history?.find((one) => one.id === id);
           if (!entry) return null;
-          const read = await client.agents.work.state({ task: id }, 'state').snapshot();
-          return { title: entry.title, branch: entry.branch, turns: turnsOf(read.data.told) };
+          const turns = await client.tasks.readEnded({ id }, { timeoutMs: 0 });
+          return turns && { title: entry.title, branch: entry.branch, turns };
         },
         forget: async () => {
           const went = await forget(project.id);

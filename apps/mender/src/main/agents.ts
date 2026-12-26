@@ -1062,6 +1062,9 @@ export function createAgents(
     /* Held to be put back up, by the empty hook or command-shift-T, so what
        was said in it waits to be forgotten until it falls off that pile. */
     const held = session ? tasks.holds(task, session) : false;
+    if (session && !forget) {
+      await tasks.hadSession(task, session).catch(swallow(log, 'ended session link'));
+    }
     /* Purging rather than only stopping it also takes the pictures dropped
        on it, which nothing could ever show again once it is gone. */
     await runtimes.acp.purgeConversationData({ conversationId: conversation });

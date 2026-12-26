@@ -1,4 +1,4 @@
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
 import { cp, open, readdir, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
@@ -118,11 +118,25 @@ export function parseClaudeSessionLines(lines: readonly string[]): {
 /** What a person actually typed, when this line is that, and nothing when
     it is a tool result, a subagent's turn or the CLI's own context. */
 function typedTurn(obj: Record<string, unknown>): string | null {
-  if (obj.type !== 'user' || obj.isSidechain === true || !isPlainObject(obj.message)) return null;
-  const content = obj.message.content;
+  if (obj.isSidechain === true || obj.isMeta === true) return null;
+  const content = obj.type === 'user' ? inMessage(obj) : saidMidTurn(obj);
   const typed = unpasted(spoken(content).trim());
   return typed && !typed.startsWith('<') && !typed.startsWith('[Request interrupted')
     ? typed
+    : null;
+}
+
+function inMessage(obj: Record<string, unknown>): unknown {
+  return isPlainObject(obj.message) ? obj.message.content : null;
+}
+
+/** Something said while the agent was working is folded in at its next pause,
+    and written down as an attachment rather than as a turn. Notices the CLI
+    queues for itself look the same but were nobody's turn. */
+function saidMidTurn(obj: Record<string, unknown>): unknown {
+  const queued = obj.type === 'attachment' ? obj.attachment : null;
+  return isPlainObject(queued) && queued.type === 'queued_command' && queued.humanTurn === true
+    ? queued.prompt
     : null;
 }
 
@@ -360,18 +374,47 @@ export interface ClaudeStory {
 
 const ANSWERS_KEPT = 4;
 
+export interface ClaudeTurn {
+  who: 'you' | 'agent';
+  text: string;
+}
+
+export async function readClaudeStory(dirName: string, id: string): Promise<ClaudeStory> {
+  const asked: string[] = [];
+  const answered: string[] = [];
+  for await (const turn of claudeTurns(join(projectsDir(), dirName, `${id}.jsonl`))) {
+    if (turn.who === 'you') asked.push(turn.text);
+    else answered.push(turn.text);
+    if (answered.length > ANSWERS_KEPT) answered.shift();
+  }
+  return { turns: asked.length, asked, answered };
+}
+
+/** The whole of one session's conversation, oldest first, from whichever
+    folder it was had in, or null when its transcript is gone. */
+export async function readClaudeTurns(id: string): Promise<ClaudeTurn[] | null> {
+  if (!/^[0-9a-f-]{8,}$/i.test(id)) return null;
+  const folders = await readdir(projectsDir()).catch(() => []);
+  const path = folders
+    .map((folder) => join(projectsDir(), folder, `${id}.jsonl`))
+    .find((each) => existsSync(each));
+  if (!path) return null;
+  const turns: ClaudeTurn[] = [];
+  for await (const turn of claudeTurns(path)) turns.push(turn);
+  return turns;
+}
+
 /** One pass over a transcript, keeping only what a person would call the
     conversation. Lines are sifted by what they contain before any is
     parsed, since the tool traffic in a long session runs to hundreds of
     megabytes and none of it is wanted here. */
-export async function readClaudeStory(dirName: string, id: string): Promise<ClaudeStory> {
-  const path = join(projectsDir(), dirName, `${id}.jsonl`);
-  const asked: string[] = [];
-  const answered: string[] = [];
+async function* claudeTurns(path: string): AsyncGenerator<ClaudeTurn> {
   const stream = createReadStream(path, { encoding: 'utf8' });
   const rl = createInterface({ input: stream, crlfDelay: Infinity });
   for await (const line of rl) {
-    const user = line.includes('"role":"user","content":"');
+    const user =
+      (line.includes('"role":"user"') && !line.includes('"type":"tool_result"')) ||
+      line.includes('"type":"queued_command"');
     const agent = !user && line.includes('"type":"assistant"') && line.includes('"type":"text"');
     if (!user && !agent) continue;
     let obj: Record<string, unknown>;
@@ -383,7 +426,7 @@ export async function readClaudeStory(dirName: string, id: string): Promise<Clau
     }
     if (user) {
       const typed = typedTurn(obj);
-      if (typed) asked.push(typed);
+      if (typed) yield { who: 'you', text: typed };
       continue;
     }
     if (obj.isSidechain === true || !isPlainObject(obj.message)) continue;
@@ -397,9 +440,6 @@ export async function readClaudeStory(dirName: string, id: string): Promise<Clau
       .map((part) => part.text.trim())
       .filter(Boolean)
       .join('\n');
-    if (!words) continue;
-    answered.push(words);
-    if (answered.length > ANSWERS_KEPT) answered.shift();
+    if (words) yield { who: 'agent', text: words };
   }
-  return { turns: asked.length, asked, answered };
 }

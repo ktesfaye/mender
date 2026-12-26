@@ -70,6 +70,7 @@ export const historyEntrySchema = z.object({
   title: z.string(),
   branch: z.string(),
   endedAt: z.string(),
+  session: z.string().optional(),
 });
 
 export type HistoryEntry = z.infer<typeof historyEntrySchema>;
@@ -270,6 +271,14 @@ export const tasksContract = defineContract({
   history: procedure({
     input: z.object({ project: z.string() }),
     output: z.array(historyEntrySchema),
+  }),
+  /** What was said in an ended session, oldest first, read off the agent's
+      own transcript without waking anything. Null once that is gone. */
+  readEnded: procedure({
+    input: z.object({ id: z.string() }),
+    output: z
+      .array(z.object({ who: z.enum(['you', 'agent']), text: z.string() }))
+      .nullable(),
   }),
   /** A new session, its own worktree cut from the branch as it stands. The
       original is left exactly as it was. */

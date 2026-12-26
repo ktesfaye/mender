@@ -20,7 +20,9 @@ import {
   listClaudeSessions,
   listClaudeSessionsElsewhere,
   forgetClaudeSession,
+  readClaudeTurns,
   type ClaudeCliSession,
+  type ClaudeTurn,
 } from './claude-cli-history';
 import { lost, noteCaught, swallow, trackOp } from './ops';
 import { createPastSessions, type PastTold } from './past-sessions';
@@ -112,9 +114,9 @@ export interface Workspace {
  *
  * The worktree is gone and the task record with it, so this is what is left
  * to say about it: what it was called, what branch it was, and when. Its
- * conversation is not stored here — it is still sitting wherever `agents.ts`
- * left it, keyed by this same `id`, since taking a session down never asks
- * the conversation to leave.
+ * conversation is not stored here: it is the agent's own transcript, found
+ * again by `session`, since everything else that knew which one was whose
+ * goes when the session comes down.
  */
 export interface HistoryEntry {
   readonly id: string;
@@ -122,6 +124,9 @@ export interface HistoryEntry {
   readonly title: string;
   readonly branch: string;
   readonly endedAt: string;
+  /** The agent's own id for the conversation. Absent on ones that ended
+      before it was written down, and where the agent never gave one. */
+  readonly session?: string;
 }
 
 export type TaskError =
@@ -239,6 +244,10 @@ export interface Tasks {
   holds(task: string, session: string): boolean;
   /** Every session taken down in this project, newest first. */
   history(project: string): Promise<HistoryEntry[]>;
+  /** Writes down which of the agent's own conversations an ended session had. */
+  hadSession(task: string, session: string): Promise<void>;
+  /** What was said in an ended session, oldest first, or null once it is gone. */
+  readEnded(task: string): Promise<ClaudeTurn[] | null>;
   /** Cuts a fresh worktree from that same branch and stands it back up. */
   revive(
     project: string
@@ -304,11 +313,19 @@ export function createTasks(
     return loaded.data as unknown as HistoryEntry[];
   };
 
-  /** Remembers a session that just came down, newest first, capped. */
-  const remember = async (entry: HistoryEntry): Promise<void> => {
-    const kept = [entry, ...(await allHistory())].slice(0, HISTORY_KEPT);
-    await historyStore.set(HISTORY_KEY, kept as unknown as never);
+  /** One at a time, so sessions ending together never write back each other's. */
+  let ledger: Promise<unknown> = Promise.resolve();
+  const inLedger = (change: (entries: HistoryEntry[]) => HistoryEntry[]): Promise<void> => {
+    const next = ledger.then(async () => {
+      await historyStore.set(HISTORY_KEY, change(await allHistory()) as unknown as never);
+    });
+    ledger = next.catch(swallow(log, 'ended sessions write'));
+    return next;
   };
+
+  /** Remembers a session that just came down, newest first, capped. */
+  const remember = (entry: HistoryEntry): Promise<void> =>
+    inLedger((entries) => [entry, ...entries].slice(0, HISTORY_KEPT));
   const standing = cell<Task[]>([], { name: 'tasks:all' });
   /* Which checkouts have had their contents read. Holding one of these open is
      what keeps that worktree's index alive and watched. */
@@ -342,8 +359,13 @@ export function createTasks(
     void forgetClaudeSession(session).catch(swallow(log, 'forget transcript'));
   };
   void (async () => {
-    const left = (await pending.get(PENDING_KEY).catch(() => null)) as unknown;
+    const loaded = await pending.get(PENDING_KEY).catch(() => null);
+    const left: unknown = loaded?.success ? loaded.data : null;
     if (!Array.isArray(left) || !left.length) return;
+    log.info('tasks: forgetting what was held at the last close', {
+      area: 'tasks',
+      sessions: left.length,
+    });
     await pending.set(PENDING_KEY, [] as unknown as never);
     for (const session of left) {
       if (typeof session !== 'string') continue;
@@ -1047,6 +1069,23 @@ export function createTasks(
     async history(project) {
       const all = await allHistory();
       return all.filter((entry) => entry.project === project);
+    },
+
+    hadSession: (task, session) =>
+      inLedger((entries) =>
+        entries.map((entry) => (entry.id === task ? { ...entry, session } : entry))
+      ),
+
+    async readEnded(task) {
+      const entry = (await allHistory()).find((each) => each.id === task);
+      const turns = entry?.session ? await readClaudeTurns(entry.session) : null;
+      log.info('tasks: read an ended session back', {
+        area: 'tasks',
+        task,
+        session: entry?.session ?? null,
+        turns: turns?.length ?? null,
+      });
+      return turns;
     },
 
     async revive(project) {

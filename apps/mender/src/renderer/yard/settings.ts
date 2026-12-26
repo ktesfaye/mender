@@ -544,7 +544,7 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
     const read = await does.readHistory(entry.id);
     if (past.style.display === 'none') return;
     if (!read) {
-      pastBranch.textContent = 'its conversation is gone too.';
+      pastBranch.textContent = 'What was said in this one is gone from this machine.';
       return;
     }
     pastBranch.textContent = read.branch;

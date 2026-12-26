@@ -55,6 +55,7 @@ export function createTasksController(
     revivable: ({ project }) => tasks.revivable(project),
     revive: ({ project }) => tasks.revive(project),
     history: ({ project }) => tasks.history(project),
+    readEnded: ({ id }) => tasks.readEnded(id),
     fork: ({ id }) => tasks.fork(id),
   });
 }
