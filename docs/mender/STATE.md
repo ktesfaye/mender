@@ -403,6 +403,12 @@ a bare address an agent writes is a link now too. Driven in a dev copy: a drag
 over half a sentence and over a code block each put exactly that on the
 clipboard, a plain click on either put nothing there.
 
+Command-A used to light up the whole conversation while holding none of it, so
+command-C copied nothing, and a drag that ran off the side of the column let go
+of everything. Both hold what they show now (`yard/taking.ts`). Driven in a dev
+copy against the real clipboard: command-A then command-C over two answers, and
+drags out over the edges, the note, the story and the rail.
+
 Somebody sent off to do something says what they were sent to do. The name on a
 subagent is the tool's and it is the same word every time, so the board says the
 errand instead, which the agent writes out itself, and the work done out there

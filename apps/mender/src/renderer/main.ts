@@ -140,6 +140,7 @@ import { makeShelf, type Want } from './yard/shelf';
 import { loadCuts } from './yard/sprite';
 import { stand } from './yard/standing';
 import { stretches } from './yard/stretch';
+import { installTaking } from './yard/taking';
 import type { Signboard } from './yard/what';
 import {
   keepsBranch,
@@ -6319,15 +6320,7 @@ async function boot(): Promise<void> {
        selected when the pointer comes up is on the clipboard, the way a
        terminal does it, with nothing to press after. The write line is left
        alone, since selecting there is how a word gets written over. */
-    window.addEventListener('mouseup', () => {
-      const picked = window.getSelection();
-      const text = picked?.toString() ?? '';
-      if (!text.trim()) return;
-      const at = picked?.anchorNode;
-      const held = at instanceof Element ? at : at?.parentElement;
-      if (held?.closest('[contenteditable], input, textarea')) return;
-      window.mender.keep(text);
-    });
+    installTaking((text) => window.mender.keep(text));
     // Without this the window navigates to the file and the village vanishes.
     window.addEventListener('dragover', (event) => event.preventDefault());
     window.addEventListener('drop', (event) => {

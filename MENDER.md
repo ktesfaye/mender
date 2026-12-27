@@ -747,7 +747,9 @@ copies itself for being pressed. Drag over any of what was said, a word, a
 sentence, a block of code, a line on a board nobody presses, and the moment
 the pointer comes up it is on the clipboard, the way a terminal does it, with
 nothing to press after. The write line is left out, since selecting there is
-how a word gets written over. A link an agent wrote is gold and pressable,
+how a word gets written over. A drag that runs off the side of the column
+keeps what it had, and command-A takes the whole conversation, for command-C
+to copy. A link an agent wrote is gold and pressable,
 written as a link or just as a bare address, opening in whatever the machine
 reads the web with rather than pulling the village itself away to it.
 
