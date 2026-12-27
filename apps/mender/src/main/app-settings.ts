@@ -1,3 +1,5 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { join } from 'node:path';
 import { createJsonFileKeyValueStore } from '@emdash/core/primitives/kv/node';
 import { CORE_DEPENDENCIES } from '@emdash/core/services/host-dependencies/node';
@@ -91,6 +93,8 @@ export interface AppSettings {
   setDefaultHand(id: string): Promise<string>;
   /** Every agent Mender knows how to speak to, and whether it is installed. */
   hands(): Promise<Hand[]>;
+  /** Which version of an agent's CLI is on this machine, or null if none is. */
+  versionOf(agent: string): Promise<string | null>;
   /** Which of git, gh, ripgrep, tmux and node this machine doesn't have. */
   missingCoreDeps(): Promise<MissingDep[]>;
   /** The model and mode a fresh session with this agent starts on. */
@@ -358,6 +362,22 @@ export function createAppSettings(runtimes: MenderRuntimes): AppSettings {
           here: here[plugin.metadata.id] ?? false,
         }))
         .sort((a, b) => Number(b.here) - Number(a.here) || a.name.localeCompare(b.name));
+    },
+
+    async versionOf(agent) {
+      const state = new ReplicaState(runtimes.host.snapshot.state(undefined, 'current'), {
+        onChange: () => {},
+      });
+      await state.ready;
+      const view = state.current().dependencies[agent];
+      await state.dispose();
+      if (!view?.resolved) return null;
+      const env = await runtimes.env.current();
+      const said = await promisify(execFile)(view.resolved.path, ['--version'], {
+        env,
+        timeout: 20_000,
+      });
+      return said.stdout.trim() || null;
     },
 
     async missingCoreDeps() {

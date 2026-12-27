@@ -1198,7 +1198,10 @@ quit. The foot of the windmill's rail says which Mender this is and "check for
 updates"; once a newer one is waiting it says "restart into" it instead. The Claude Code every
 session runs is kept current the same way, a minute after the village opens
 and every few hours after, because Claude Code only updates itself from a
-terminal and a village session never is one.
+terminal and a village session never is one. Codex is too, wherever it is
+installed, since an old one is only offered the models about to be dropped: a
+session only sitting on it sleeps through the change and is woken after, and
+one at work puts it off.
 
 **It reaches him even when he has looked away.** A villager who asks him
 something, finishes what it was doing, or breaks, while the window is not the

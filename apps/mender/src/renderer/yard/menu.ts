@@ -109,7 +109,7 @@ export function makeMenu(
          pick, the newest of each family, then the older ones. Only while it is
          whole; once something is typed the order is the ranking's. */
       const grouped = models && !offers.some((one) => one.hit);
-      const families = new Set<string>();
+      const families = familiesSeen(offers);
       let last: string | undefined;
       let group: string | undefined;
       for (const offer of offers) {
@@ -119,7 +119,7 @@ export function makeMenu(
             ? 'its own pick'
             : families.has(familyOf(offer))
               ? 'older ones'
-              : 'this family';
+              : 'newest of each';
           families.add(familyOf(offer));
           if (mine !== group) {
             const head = document.createElement('div');
@@ -162,7 +162,7 @@ export function newestModels(offers: Offer[]): Offer[] {
   const chosen = /^slash:(\/[\w-]+):/.exec(offers[0]?.pick ?? '')?.[1];
   if (chosen !== '/model' && chosen !== '/default-model') return offers;
   if (offers.some((one) => one.hit)) return offers;
-  const families = new Set<string>();
+  const families = familiesSeen(offers);
   return offers.filter((offer) => {
     if (defaultish(offer)) {
       families.add(familyOf(offer));
@@ -174,8 +174,18 @@ export function newestModels(offers: Offer[]): Offer[] {
   });
 }
 
+/** Claude's start with it, "Opus 5.6"; GPT's end with it, "GPT-6.2-Sol". */
 function familyOf(offer: Offer): string {
-  return offer.name.trim().split(/[\s-]/)[0]?.toLowerCase() ?? '';
+  const words = offer.name.trim().toLowerCase().split(/[\s-]+/);
+  if (words[0] !== 'gpt') return words[0] ?? '';
+  return words.slice(1).find((word) => !/^\d/.test(word)) ?? 'gpt';
+}
+
+/** A GPT with only a number to it is from before they had families, so it is
+ *  an older one wherever any that has a family is offered. */
+function familiesSeen(offers: Offer[]): Set<string> {
+  const named = offers.some((one) => /^gpt\b/i.test(one.name) && familyOf(one) !== 'gpt');
+  return new Set(named ? ['gpt'] : []);
 }
 
 function defaultish(offer: Offer): boolean {

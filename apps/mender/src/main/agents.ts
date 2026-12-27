@@ -180,6 +180,9 @@ export interface Agents {
   fetch(hand: string): Promise<Fetched>;
   /** Bring an agent already here up to date, the plugin's own way. */
   update(hand: string): Promise<Changed>;
+  /** The same with sessions up on it: the ones only sitting there sleep through
+   *  it and are woken after. `busy`, and nothing touched, if any is at work. */
+  freshen(hand: string): Promise<Changed | 'busy'>;
   /** Take an agent's CLI off this machine again. */
   remove(hand: string): Promise<Changed>;
   /** Every building with somebody in it, for the island. */
@@ -1325,6 +1328,7 @@ export function createAgents(
     if (sleeping) house.waking(true);
     else house.watched();
     const hand = record.agent ?? (await settings.defaultHand());
+    await replacing.get(hand);
     /* A session with a choice of its own keeps it; one that has never said
        starts on what this agent's default was set to on purpose. */
     const remembered = await settings.lastKit(hand);
@@ -1398,6 +1402,9 @@ export function createAgents(
    * and one cut off halfway would start the whole job over. A word only the
    * agent reads is enough, and nothing new goes up on the gatepost.
    */
+  /** An agent whose own files are being replaced under it, until they have been. */
+  const replacing = new Map<string, Promise<void>>();
+
   const goAgain = async (task: string): Promise<Told> => {
     const house = houseOf(task);
     if (house.signedOut()) return await backIn(task);
@@ -1450,6 +1457,7 @@ export function createAgents(
          its last unfinished turn as somebody working. */
       house.arriving();
       const hand = record.agent ?? (await settings.defaultHand());
+      await replacing.get(hand);
       const remembered = await settings.lastKit(hand);
       const started = await runtimes.acp.launch(
         {
@@ -1499,6 +1507,7 @@ export function createAgents(
       if (sleeping) house.waking(true);
       try {
         const hand = record.agent ?? (await settings.defaultHand());
+        await replacing.get(hand);
         const remembered = await settings.lastKit(hand);
         const started = await op.stage('acpLaunch', () =>
           runtimes.acp.launch(
@@ -1636,6 +1645,31 @@ export function createAgents(
      * and only falls back to the platform's per-method update command when it
      * doesn't.
      */
+    async freshen(hand) {
+      await loaded;
+      const up = Object.entries(lodgers)
+        .filter(([, conversation]) => records[conversation]?.provider === hand)
+        .map(([task]) => ({ task, house: houses.get(task) }))
+        .filter(({ house }) => house?.awake());
+      if (up.some(({ house }) => !house?.idle())) return 'busy';
+      const changing = (async () => {
+        for (const { task } of up) await rest(task);
+        await runtimes.acp.retireConnections({ providerId: hand });
+        return await this.update(hand);
+      })();
+      const over = changing.then(
+        () => undefined,
+        () => undefined
+      );
+      replacing.set(hand, over);
+      try {
+        return await changing;
+      } finally {
+        replacing.delete(hand);
+        for (const { task } of up) void wake(task).catch(swallow(log, 'wake after an update'));
+      }
+    },
+
     async update(hand) {
       const plugin = pluginRegistry.getAll().find((each) => each.metadata.id === hand);
       if (!plugin) return { success: false, error: { kind: 'no-such-agent' } };
