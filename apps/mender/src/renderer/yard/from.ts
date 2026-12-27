@@ -316,6 +316,8 @@ function sessionOf(
             canCarryOn: from.failure.resetAt !== undefined,
             ...(from.carryOn ? { carryOnAt: from.carryOn } : {}),
             ...(from.failure.kind ? { kind: from.failure.kind } : {}),
+            ...(from.failure.who ? { who: from.failure.who } : {}),
+            ...(from.failure.said ? { said: from.failure.said } : {}),
             ...(from.failure.untilOnline ? { untilOnline: true } : {}),
             ...(from.failure.gate ? { gate: from.failure.gate } : {}),
             ...(from.failure.since !== undefined ? { since: from.failure.since } : {}),

@@ -112,9 +112,10 @@ type Changed =
   | { success: true; data: { here: boolean } }
   | { success: false; error: { kind: 'no-such-agent' } | { kind: 'refused'; because: string } };
 import type { AppSettings } from './app-settings';
-import { createKits } from './kit';
+import { createKits, signInFor } from './kit';
 import { noteCaught, swallow, trackOp } from './ops';
 import type { MenderRuntimes } from './runtimes';
+import { runSignIn } from './sign-in';
 import type { Tasks } from './tasks';
 import { createTitler } from './titler';
 
@@ -240,6 +241,10 @@ export interface Agents {
   /** Have it go again at the last thing said, without saying it again: on
    *  where it was cut off, or afresh at one it already answered. */
   retryFailure(task: string): Promise<Told>;
+  /** Signs its agent in and goes again, or says the line to run by hand. */
+  signIn(
+    task: string
+  ): Promise<{ success: true; data: { shell?: string } } | Extract<Told, { success: false }>>;
   /** Schedule that same go-again to send itself once a typed failure's
    *  reset time comes. */
   waitOutFailure(task: string): Promise<Told>;
@@ -858,7 +863,13 @@ export function createAgents(
         },
         () => takenBack[task] ?? [],
         (limit) => windows.report(limit),
-        () => stories[task]
+        () => stories[task],
+        () => {
+          const conversation = lodgers[task];
+          const provider = conversation ? records[conversation]?.provider : undefined;
+          if (!provider || provider === 'claude') return 'Claude';
+          return pluginRegistry.get(provider)?.metadata.name ?? provider;
+        }
       );
       houses.set(task, house);
       void loaded.then(async () => {
@@ -1335,7 +1346,7 @@ export function createAgents(
       );
       if (!started.success) {
         log.error('agents: launch failed', { area: 'agents', task, error: started.error });
-        house.broke(whatItSaid(started.error));
+        house.broke(whatItSaid(started.error), started.error.type === 'auth_required');
         return refused(whatItSaid(started.error));
       }
       if (sleeping) {
@@ -1430,7 +1441,7 @@ export function createAgents(
         { timeoutMs: 0 }
       );
       if (!started.success) {
-        house.broke(whatItSaid(started.error));
+        house.broke(whatItSaid(started.error), started.error.type === 'auth_required');
         return refused(whatItSaid(started.error));
       }
       await house.readBack();
@@ -1481,7 +1492,7 @@ export function createAgents(
           )
         );
         if (!started.success) {
-          house.broke(whatItSaid(started.error));
+          house.broke(whatItSaid(started.error), started.error.type === 'auth_required');
           return refused(whatItSaid(started.error));
         }
         /* The launch is back once the history has been read in, but the
@@ -1740,6 +1751,29 @@ export function createAgents(
     resume: resumeInto,
 
     retryFailure: goAgain,
+
+    async signIn(task) {
+      await loaded;
+      const conversation = lodgers[task];
+      const provider = conversation ? records[conversation]?.provider : undefined;
+      if (!provider) return { success: false, error: { kind: 'no-such-task' } };
+      const line = signInFor(provider, provider);
+      if (!line) return refusal('it has no way to sign in from here.');
+      /* Codex opens the browser itself and hears back on its own, so there is
+         nothing to type and no shell to stand in. */
+      if (provider !== 'codex') return { success: true, data: { shell: line.command } };
+      const wrong = await runSignIn('codex');
+      log.info('agents: signed in', { area: 'agents', task, provider, wrong });
+      if (wrong === 'again') return { success: true, data: {} };
+      if (wrong) return refusal(wrong.because);
+      const house = houseOf(task);
+      const said = house.everSaid();
+      const again = house.cutShort() ? CARRY_ON_ASIDE : REDO_ASIDE;
+      /* The one running still holds the sign-in that ran out. */
+      await rest(task);
+      const told = said ? await doTell(task, '', undefined, again) : await wake(task);
+      return told.success ? { success: true, data: {} } : told;
+    },
 
     /**
      * Arms a continue that sends itself once the failure's own reset time
@@ -2053,6 +2087,8 @@ class House {
   private lifecycle: SessionState | undefined;
   /** What it last stopped on, held through the runtime suspending it. */
   private kept: SessionFailure | null = null;
+  /** It would not start until somebody signs it in. */
+  private locked: SessionFailure | null = null;
   private plan: PlanState | null = null;
   /** The turn that was called off, until it says it has stopped. */
   private hushed: string | undefined;
@@ -2147,7 +2183,9 @@ class House {
     /** The subscription's meter, heard in its own answer. */
     private readonly limited: (limit: RateLimit) => void = () => {},
     /** The session told as a story, whenever it was last told. */
-    private readonly storied: () => Story | undefined = () => undefined
+    private readonly storied: () => Story | undefined = () => undefined,
+    /** What whoever works in here is called. */
+    private readonly who: () => string = () => 'Claude'
   ) {
     this.state = cell<WorkingState>(EMPTY, { name: `agent:${task}` });
   }
@@ -2417,15 +2455,26 @@ class House {
   /** Somebody is on their way in, before the session says anything itself. */
   arriving(): void {
     this.trouble = undefined;
+    this.locked = null;
     if (peek(this.state).mood === 'empty') {
       this.state.set({ ...EMPTY, mood: 'arriving', doing: 'someone is on their way.' });
       this.moved();
     }
   }
 
-  broke(because: string): void {
-    log.warn('agents: broke', { area: 'agents', task: this.task, because });
-    this.trouble = because;
+  broke(because: string, signedOut = false): void {
+    log.warn('agents: broke', { area: 'agents', task: this.task, because, signedOut });
+    /* An agent that would not even start without signing in is the same
+       sign-in that ran out mid-turn, and offers the same way through. */
+    if (signedOut) {
+      this.locked = {
+        id: `${this.conversation ?? this.task}:signed-out`,
+        category: 'access',
+        severity: 'error',
+        title: because,
+        actions: ['login'],
+      };
+    } else this.trouble = because;
     this.publish();
   }
 
@@ -2460,13 +2509,14 @@ class House {
    * is kept until the session is awake again and says otherwise.
    */
   private standing(): SessionFailure | null {
-    const failure = this.lifecycle?.failure ?? this.kept;
+    const failure = this.lifecycle?.failure ?? this.locked ?? this.kept;
     return failure ? reread(failure) : null;
   }
 
   private take(value: SessionState | undefined): void {
     this.lifecycle = value;
     this.kept = keptFailure(this.kept, value);
+    if (value?.lifecycle === 'ready') this.locked = null;
   }
 
   currentResetAt(): number | undefined {
@@ -2909,7 +2959,15 @@ class House {
       const last = told.thoughts.at(-1);
       if (said && last?.trouble === 'warn' && last.said === said)
         told.thoughts = told.thoughts.slice(0, -1);
-      if (bankable(failure.category) && (!told.ended || told.ended === 'done')) told.ended = 'cut';
+      if (!told.ended || told.ended === 'done')
+        told.ended = bankable(failure.category) ? 'cut' : 'broke';
+      /* Turned away at the door, it never got as far as reading the note. */
+      if (
+        failure.category === 'access' &&
+        told.notes[0] &&
+        !told.thoughts.some((one) => one.turn === told.notes[0]!.turn)
+      )
+        told.notes = [{ ...told.notes[0], answered: false }, ...told.notes.slice(1)];
     }
     const packing = mood === 'working' && told.thoughts.at(-1)?.pack?.state === 'packing';
     return {
@@ -2943,7 +3001,7 @@ class House {
       failure:
         !this.trouble && failure && mood !== 'working'
           ? {
-              ...failureViewOf(failure, bankable(failure.category)),
+              ...failureViewOf(failure, bankable(failure.category), this.who()),
               ...(this.untilOnline ? { untilOnline: true } : {}),
             }
           : null,
@@ -2980,7 +3038,7 @@ function moodOf(
   asked = false
 ): Mood {
   if (trouble) return 'hurt';
-  if (!lifecycle) return 'arriving';
+  if (!lifecycle) return failure ? 'hurt' : 'arriving';
   /* A limit, an overload, or a lost connection is somebody who has stopped
      and is standing at the gate — the fire banked, not out — because there is
      a real next move (wait, retry, start again) rather than something broken
@@ -3108,9 +3166,14 @@ function failureDoing(failure: SessionFailure, carryOn?: number | null, online =
  * "carry on when it lifts" (when a reset time is known) and starting over —
  * never an immediate retry.
  */
-function failureViewOf(failure: SessionFailure & { since?: number }, bankable: boolean): Failure {
+function failureViewOf(
+  failure: SessionFailure & { since?: number },
+  bankable: boolean,
+  who: string
+): Failure {
   return {
     bankable,
+    who,
     ...(failure.since !== undefined ? { since: failure.since } : {}),
     ...(bankable
       ? {
@@ -3118,7 +3181,10 @@ function failureViewOf(failure: SessionFailure & { since?: number }, bankable: b
             ? ('throttle' as const)
             : (failure.category as 'limit' | 'service' | 'connection'),
         }
-      : {}),
+      : {
+          kind: failure.category === 'access' ? ('access' as const) : ('refused' as const),
+          said: sentence(failure.title),
+        }),
     ...(throttled(failure) && gateHost() ? { gate: gateHost() } : {}),
     doing: failureDoing(failure),
     canRetry:

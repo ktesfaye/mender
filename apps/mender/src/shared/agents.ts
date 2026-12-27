@@ -180,7 +180,11 @@ export const failureSchema = z.object({
   /** When it was hit, so the wait can be drawn as how much of it is behind. */
   since: z.number().optional(),
   /** Which kind of wait, so the board can draw it rather than say it. */
-  kind: z.enum(['limit', 'throttle', 'service', 'connection']).optional(),
+  kind: z.enum(['limit', 'throttle', 'service', 'connection', 'access', 'refused']).optional(),
+  /** Whose failure it is, by the name he knows them by. */
+  who: z.string().optional(),
+  /** What the agent itself said went wrong, where the board has no words of its own. */
+  said: z.string().optional(),
   /** It goes again by itself the moment this machine can reach the agent. */
   untilOnline: z.boolean().optional(),
   /** The gateway Claude goes through here, by host, when it is not Anthropic,
@@ -886,6 +890,13 @@ export const agentsContract = defineContract({
   retryFailure: fallible({
     input: z.object({ task: z.string() }),
     data: z.void(),
+    error: agentErrorSchema,
+  }),
+  /** Signs its agent in and has it go again. `shell` is the line to run by hand
+   *  where that agent has no sign-in the village can run for him. */
+  signIn: fallible({
+    input: z.object({ task: z.string() }),
+    data: z.object({ shell: z.string().optional() }),
     error: agentErrorSchema,
   }),
   /** Schedule that same go-again to send itself once a limit lifts. Cancelled by pressing the same line again, or Escape. */

@@ -4091,7 +4091,9 @@ async function boot(): Promise<void> {
           paintSetting();
           const [done] = await client.jira
             .launch({ project: project.id, site, keys: [key] }, { timeoutMs: 0 })
-            .catch(soft('main.launch', [] as { key: string; ok: boolean; text: string; task?: string }[]));
+            .catch(
+              soft('main.launch', [] as { key: string; ok: boolean; text: string; task?: string }[])
+            );
           delete settingUp[key];
           paintSetting();
           if (!done?.ok || !done.task) {
@@ -5394,6 +5396,20 @@ async function boot(): Promise<void> {
 
     /** What one of the fire-banked lines under a typed failure means. */
     const failed = async (task: string, action: string): Promise<void> => {
+      if (action === 'signin') {
+        say('finish signing in in your browser, and it goes again.', 12_000);
+        const signed = await client.agents.signIn({ task }, { timeoutMs: 0 });
+        if (!signed.success) {
+          if (signed.error.kind === 'refused') say(signed.error.because, 6000);
+          return;
+        }
+        const line = signed.data?.shell;
+        if (line === undefined) return;
+        await talk();
+        if (talking?.shell && 'key' in talking.shell)
+          void client.terminals.sendInput({ key: talking.shell.key, data: line });
+        return;
+      }
       const done =
         action === 'retry'
           ? await client.agents.retryFailure({ task })

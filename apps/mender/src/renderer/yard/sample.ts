@@ -555,6 +555,24 @@ export function askSample(kind: string): Yard {
         }
       : base;
   }
+  if (kind === 'access') {
+    return session
+      ? {
+          ...base,
+          session: {
+            ...session,
+            failure: {
+              doing: 'it cannot go on until you sign it in.',
+              canRetry: false,
+              canCarryOn: false,
+              kind: 'access',
+              who: 'Codex',
+              since: Date.now() - 2 * min,
+            },
+          },
+        }
+      : base;
+  }
   if (kind === 'limit' || kind === 'limit-armed') {
     return session
       ? { ...base, session: { ...session, failure: failure(kind === 'limit-armed') } }

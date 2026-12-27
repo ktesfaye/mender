@@ -1,7 +1,6 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { app } from 'electron';
 import type { McpServer } from '@emdash/core/primitives/mcp/api';
 import { generateSkillMd, isValidSkillName } from '@emdash/core/primitives/skills/api';
 import type { SessionConfigState, SessionMcpServer } from '@emdash/core/runtimes/acp/api';
@@ -9,6 +8,7 @@ import type { AgentConfigList } from '@emdash/core/runtimes/agent-config/api';
 import { pluginRegistry } from '@emdash/plugins/agents';
 import { ReplicaState } from '@emdash/wire/live';
 import { cell, type Cell } from '@emdash/wire/state';
+import { app } from 'electron';
 import type { Choice, Hand, Kit, Knack, Tool } from '@shared/agents';
 import { SCREEN_CONTROL_PATH_TOKEN, serverFromCatalog } from '@shared/mcp-catalog';
 import type { AppSettings } from './app-settings';
@@ -268,7 +268,8 @@ export function createKits(
       if (!home) return refused(`${hand} keeps no notion of a taught skill.`);
       const entry = catalogueSkills().find((one) => one.id === id);
       if (!entry) return refused(`${id} is not one the catalogue knows.`);
-      if (!isValidSkillName(entry.id)) return refused(`"${entry.id}" is not a name a skill can have.`);
+      if (!isValidSkillName(entry.id))
+        return refused(`"${entry.id}" is not a name a skill can have.`);
       const content = await catalogueContent(id);
       if (!content) return refused('could not read it from the catalogue.');
       const dir = join(homedir(), ...home.personal, entry.id);
@@ -287,7 +288,11 @@ export function createKits(
       if (!isValidSkillName(trimmed)) return refused('a skill needs a plain, lowercase name.');
       const dir = join(homedir(), ...home.personal, trimmed);
       await mkdir(dir, { recursive: true });
-      await writeFile(join(dir, 'SKILL.md'), generateSkillMd(trimmed, about.trim() || trimmed), 'utf8');
+      await writeFile(
+        join(dir, 'SKILL.md'),
+        generateSkillMd(trimmed, about.trim() || trimmed),
+        'utf8'
+      );
       await card.redraw();
       return fine;
     },
@@ -359,7 +364,9 @@ class Card {
     /** Whoever the windmill says a fresh session starts with. */
     private readonly defaultHand: () => Promise<string>,
     /** What a fresh session with an agent starts on, as set on purpose. */
-    private readonly startsOn: (agent: string) => Promise<{ model: string | null; effort: string | null }>
+    private readonly startsOn: (
+      agent: string
+    ) => Promise<{ model: string | null; effort: string | null }>
   ) {
     this.state = cell<Kit>(NOTHING, { name: `kit:${task}` });
     this.authReplica = new ReplicaState<AgentConfigList>(
@@ -518,7 +525,10 @@ function signedInOf(entry: AgentConfigList[string] | undefined): boolean | null 
  * Opened in the real shell rather than run for you, because a real shell is
  * what this is to begin with.
  */
-function signInFor(providerId: string, name: string): { agent: string; command: string } | null {
+export function signInFor(
+  providerId: string,
+  name: string
+): { agent: string; command: string } | null {
   const auth = pluginRegistry.get(providerId)?.capabilities.auth;
   if (!auth || auth.kind !== 'supported') return null;
   const login = auth.methods.find((method) => method.kind === 'cli-login');

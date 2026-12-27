@@ -444,6 +444,8 @@ you. Either way the answer it cut off says "cut off", never "done", and Claude
 Code's own "API Error" line is never shown as though the agent had said it. A
 refusal or a turn that ran out of room stays sore, because there is nothing to
 wait out.
+A sign-in that ran out is not a wait either: the card names the agent that needs
+it, and "sign in" opens the browser and has it pick up again once that is done.
 
 **The rail is the sessions, and the projects are a rack on the wall.** A plank
 along the bottom hangs one lantern per session in the project you are in, all

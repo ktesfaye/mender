@@ -22,6 +22,8 @@ import type { FailureView } from './what';
  * banked, amber rather than sore, and the strip is the one minute it is
  * waiting out, a cell a second, up to the top of the minute when the gate
  * counts afresh and it goes again by itself.
+ *
+ * A sign-in that ran out is no wait at all, so it says that and signs him in.
  */
 
 const CELLS = 48;
@@ -97,6 +99,9 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
   const fire = document.createElement('div');
   fire.className = 'gl-fire';
   const throttle = failure.kind === 'throttle';
+  const access = failure.kind === 'access';
+  const refused = failure.kind === 'refused';
+  const who = failure.who ?? 'Claude';
   if (throttle) fire.dataset.held = 'yes';
   fire.appendChild(hearth(throttle));
   body.appendChild(fire);
@@ -170,7 +175,7 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
     fire.dataset.lifted = done ? 'yes' : '';
     tagEl.className = `ga-tag ${armed ? 'moss' : throttle ? 'held' : 'sore'}`;
     tagEl.replaceChildren(
-      px(armed ? 'check' : 'hourglass', 'currentColor', 11),
+      px(armed ? 'check' : access ? 'key' : refused ? 'cross' : 'hourglass', 'currentColor', 11),
       Object.assign(tagText, {
         textContent: armed
           ? failure.carryOnAt !== undefined
@@ -184,7 +189,11 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
               ? 'out of usage'
               : failure.kind === 'connection'
                 ? 'no connection'
-                : 'trouble at the other end',
+                : access
+                  ? 'signed out'
+                  : refused
+                    ? 'it stopped'
+                    : 'trouble at the other end',
       })
     );
 
@@ -248,7 +257,7 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
     const parts: string[] = [];
     if (throttle && !going)
       parts.push(
-        `not your plan running out. ${failure.gate ? `the gateway at ${failure.gate}` : 'Claude'} only lets so many requests through a minute, and this went over`
+        `not your plan running out. ${failure.gate ? `the gateway at ${failure.gate}` : who} only lets so many requests through a minute, and this went over`
       );
     if (reset === undefined && failure.since !== undefined)
       parts.push(`${limit ? 'hit' : 'since'} ${clockOf(failure.since)}`);
@@ -258,7 +267,8 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
       parts.push(
         `${limit ? 'carries on' : 'tries again'} by itself at ${(throttle ? secondsOf : clockOf)(failure.carryOnAt)}`
       );
-    else if (reset === undefined && limit) parts.push("Claude didn't say when it lifts");
+    else if (reset === undefined && limit) parts.push(`${who} didn't say when it lifts`);
+    if (access) parts.push('nothing you said is lost');
     meta.textContent = parts.join(' · ');
     meta.style.display = meta.textContent ? '' : 'none';
 
@@ -273,6 +283,20 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
   function lay(done: boolean): void {
     tiles.replaceChildren();
     const armed = failure.carryOnAt !== undefined || !!failure.untilOnline;
+    if (access) {
+      tiles.appendChild(
+        tile(
+          'key',
+          '#f2c66d',
+          'hot',
+          astop(
+            pressing('sign in', () => does.press('failure:signin')),
+            'failure:signin'
+          ),
+          'opens your browser, then it picks up here'
+        )
+      );
+    }
     const offered = done || failure.canRetry || reset === undefined;
     if (offered) {
       tiles.appendChild(
@@ -288,7 +312,9 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
             ? 'it picks up where it stopped'
             : throttle
               ? 'sends it now, and the gate may turn it away again'
-              : 'sends it again straight away'
+              : access
+                ? 'if you have already signed in'
+                : 'sends it again straight away'
         )
       );
     } else {
@@ -374,19 +400,22 @@ export function waitOut(failure: FailureView, does: WaitDoings): HTMLElement {
 }
 
 function headline(failure: FailureView, done: boolean): string {
+  const who = failure.who ?? 'Claude';
   if (failure.kind === 'throttle') {
     if (done)
       return failure.carryOnAt !== undefined ? 'The gate is open, going again' : 'The gate is open';
-    return `${failure.gate ?? 'Claude'} turned it away for asking too often`;
+    return `${failure.gate ?? who} turned it away for asking too often`;
   }
   if (failure.kind === 'service') {
-    return done ? "Claude's servers should be back" : "Claude's servers are having a rough patch";
+    return done ? `${who}'s servers should be back` : `${who}'s servers are having a rough patch`;
   }
-  if (failure.kind === 'connection') return "Can't reach Claude. The internet looks to be down";
+  if (failure.kind === 'connection') return `Can't reach ${who}. The internet looks to be down`;
   if (done)
     return failure.carryOnAt !== undefined
       ? 'The limit lifted, carrying on'
       : 'The limit has lifted';
+  if (failure.kind === 'access') return `${who} needs you to sign in again`;
+  if (failure.kind === 'refused') return failure.said ?? `${who} stopped`;
   return 'Out of usage';
 }
 

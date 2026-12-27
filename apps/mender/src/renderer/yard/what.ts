@@ -254,7 +254,11 @@ export interface FailureView {
    *  pressing the line again (or Escape) cancels it. */
   carryOnAt?: number;
   /** Which kind of wait, so it is drawn rather than said. */
-  kind?: 'limit' | 'throttle' | 'service' | 'connection';
+  kind?: 'limit' | 'throttle' | 'service' | 'connection' | 'access' | 'refused';
+  /** Whose failure it is. Claude's, unless it says. */
+  who?: string;
+  /** The agent's own words for what went wrong. */
+  said?: string;
   /** It goes again by itself once this machine is back online. */
   untilOnline?: boolean;
   /** The gateway Claude goes through, when it is not Anthropic. */

@@ -63,6 +63,7 @@ export function createAgentsController(
     sendAway: ({ task, call }) => agents.sendAway(task, call),
     rest: ({ task }) => agents.rest(task),
     retryFailure: ({ task }) => agents.retryFailure(task),
+    signIn: ({ task }) => agents.signIn(task),
     waitOutFailure: ({ task }) => agents.waitOutFailure(task),
     stopWaiting: ({ task }) => agents.stopWaiting(task),
     startOver: ({ task }) => agents.startOver(task),
