@@ -51,6 +51,8 @@ export interface Read {
   /** A markdown file read as prose. Press the line at the bottom to read the
       writing itself instead. */
   raw?: boolean;
+  /** Read in a plain folder, where nothing remembers who wrote what. */
+  folderOnly?: boolean;
 }
 
 export function read(state: Read): Row[] {
@@ -188,10 +190,10 @@ function tools(
     second.append(sign('blame', '#f2c66d', 13), document.createTextNode('who wrote it'));
     if (!state.blame) pressable(second, 'blame');
     seg.append(first, second);
-    bar.appendChild(seg);
+    if (!state.folderOnly) bar.appendChild(seg);
   }
   bar.appendChild(h('span', 'gr-fill'));
-  if (writing && (how.kind === 'md' || how.kind === 'csv') && !state.blame) {
+  if (writing && (how.kind === 'md' || how.kind === 'csv') && !state.blame && !state.folderOnly) {
     bar.appendChild(pressable(ghost('who wrote it', 'blame'), 'blame'));
   }
   if (!state.blame) {
@@ -224,7 +226,9 @@ function over(state: Read, readonly: boolean): Row[] {
         title: state.asked ? 'throw it away?' : 'throw this file away',
         said: state.asked
           ? 'nothing brings it back from here.'
-          : 'if it is in a commit, git can bring it back.',
+          : state.folderOnly
+            ? 'there is no git here to bring it back.'
+            : 'if it is in a commit, git can bring it back.',
         button: state.asked ? 'yes, throw it away' : 'throw it away',
         pick: state.asked ? 'bin!' : 'bin',
         armed: state.asked,

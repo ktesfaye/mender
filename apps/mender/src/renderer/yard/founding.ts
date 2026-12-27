@@ -22,8 +22,13 @@ export interface FoundingDoings {
   clone(url: string): void;
   /** Make a fresh repository and clone it straight back down. */
   create(name: string, isPrivate: boolean): void;
+  /** Make a plain folder, no repository anywhere. */
+  empty(name: string): void;
   closed(): void;
 }
+
+/** What a new one is made as: no repository, or one on GitHub and who sees it. */
+type Repo = 'none' | 'private' | 'public';
 
 export interface Founding {
   escaped(): void;
@@ -65,7 +70,7 @@ export function openFounding(does: FoundingDoings): Founding {
 
   /* What is asked: the three ways in, or the one a choice opened. Kept as a
      tag rather than booleans so drawing it is one switch. */
-  type Asking = { kind: 'which' } | { kind: 'clone' } | { kind: 'create'; private: boolean };
+  type Asking = { kind: 'which' } | { kind: 'clone' } | { kind: 'create'; repo: Repo };
   let asking: Asking = { kind: 'which' };
   let written = '';
 
@@ -153,7 +158,7 @@ export function openFounding(does: FoundingDoings): Founding {
       Object.assign(el('span', {}), { className: 'g-mute', textContent: 'the campfire' })
     );
     crumbs.firstElementChild?.addEventListener('click', () => close());
-    const title = text('h1', 'where does its checkout come from?');
+    const title = text('h1', 'where does the project come from?');
     title.className = 'g-serif';
     const sub = text(
       'div',
@@ -175,10 +180,10 @@ export function openFounding(does: FoundingDoings): Founding {
       tile(
         CREATE,
         'start a new one',
-        'made for real, then cloned back down',
+        'a repo on github, or just a folder',
         asking.kind === 'create',
         () => {
-          asking = { kind: 'create', private: true };
+          asking = { kind: 'create', repo: 'private' };
           draw();
         }
       )
@@ -210,15 +215,17 @@ export function openFounding(does: FoundingDoings): Founding {
       focus = input;
     } else if (asking.kind === 'create') {
       const state = asking;
-      const input = field('owner/repo, or just a name', written);
+      const plain = state.repo === 'none';
+      const input = field(plain ? 'anything you like' : 'owner/repo, or just a name', written);
       const go = (): void => {
         if (!input.value.trim()) return input.focus();
-        does.create(input.value.trim(), state.private);
+        if (state.repo === 'none') does.empty(input.value.trim());
+        else does.create(input.value.trim(), state.repo === 'private');
         close();
       };
       wire(input, go);
-      const flip = (to: boolean) => () => {
-        asking = { kind: 'create', private: to };
+      const flip = (to: Repo) => () => {
+        asking = { kind: 'create', repo: to };
         draw();
       };
       const side = (on: boolean, sign: string, name: string, press: () => void): HTMLElement => {
@@ -231,17 +238,22 @@ export function openFounding(does: FoundingDoings): Founding {
       const seg = el('div', {});
       seg.className = 'i-seg';
       seg.append(
-        side(state.private, 'lock', 'private', flip(true)),
-        side(!state.private, 'globe', 'public', flip(false))
+        side(plain, 'folder', 'no repo', flip('none')),
+        side(state.repo === 'private', 'lock', 'private', flip('private')),
+        side(state.repo === 'public', 'globe', 'public', flip('public'))
       );
       const form = el('div', {});
       form.className = 'g-card i-form';
       const row = el('div', {});
-      row.className = 'i-f1';
-      row.append(asked('its name', input), asked('who can see it', seg));
+      row.className = 'i-f1 i-three';
+      row.append(asked('its name', input), asked('repo on github', seg));
       const how = el('div', {});
       how.className = 'i-how';
-      how.append(chip('merge', '#7aaaff', 'made on github, then cloned back down'));
+      how.append(
+        plain
+          ? chip('folder', '#9bd28a', 'just a folder on this mac, no git and nothing on github')
+          : chip('merge', '#7aaaff', 'made on github, then cloned back down')
+      );
       form.append(row, how);
       parts.push(form);
       foot.append(ghost('back', goBack), pill('plus', 'start it', go));

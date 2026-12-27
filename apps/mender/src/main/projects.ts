@@ -21,10 +21,10 @@ import {
 } from '@mender/village';
 import { app, BrowserWindow, dialog } from 'electron';
 import type { AppSettings } from './app-settings';
+import { noteCaught } from './ops';
 import { keep, picturesIn, shown, type Picture } from './pictures';
 import type { MenderRuntimes } from './runtimes';
 import { loadSubdistricts } from './village';
-import { noteCaught } from './ops';
 
 const ran = promisify(execFile);
 
@@ -62,6 +62,8 @@ export interface Project {
   readonly excludes?: string;
   /** Whether what was said in a session is kept once it comes down. */
   readonly keepsTranscripts?: boolean;
+  /** A plain folder, with no repository in it. */
+  readonly folderOnly?: boolean;
 }
 
 /** Where a project's picture is to come from. */
@@ -113,6 +115,8 @@ export type FoundFrom =
   | { kind: 'folder' }
   | { kind: 'clone'; url: string }
   | { kind: 'create'; name: string; private: boolean }
+  /** A plain new folder, no repository anywhere. */
+  | { kind: 'empty'; name: string }
   /** A folder dragged straight off the Finder: the path is already known. */
   | { kind: 'path'; path: string };
 
@@ -226,7 +230,13 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
       (await stored()).map(async (project) => {
         const icon = project.picture ? await shown(iconPath(project.id)) : undefined;
         const available = existsSync(project.path);
-        return { ...project, ...(icon ? { icon } : {}), available };
+        const { folderOnly: _marked, ...bare } = project;
+        return {
+          ...bare,
+          ...(onlyFolder(project) ? { folderOnly: true } : {}),
+          ...(icon ? { icon } : {}),
+          available,
+        };
       })
     );
 
@@ -267,6 +277,7 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
   };
 
   const carryingIn = async (project: Project): Promise<Carrying> => {
+    if (onlyFolder(project)) return { base: null, carries: [] };
     const workspace = await registered(project);
     const config = workspace
       ? await runtimes.workspaces.getProjectConfig({ workspaceId: workspace })
@@ -377,8 +388,7 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
       if (!project) return { success: false, error: 'that project is gone' };
       const whole = plan().order() as readonly string[];
       const known = whole.includes(to) || loadSubdistricts().some((one) => one.id === to);
-      if (!known || to === CAMP)
-        return { success: false, error: 'nobody can live there' };
+      if (!known || to === CAMP) return { success: false, error: 'nobody can live there' };
       /* Brought in off the rack onto somebody's place, the two trade: it takes
          their land and they are put away, on the same ground, so nobody
          else's way to the fire changes. */
@@ -427,7 +437,9 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
             ? ({ success: true, data: from.path } as Landed)
             : from.kind === 'clone'
               ? await cloneInto(runtimes, appSettings, from.url)
-              : await createInto(runtimes, appSettings, from.name, from.private);
+              : from.kind === 'empty'
+                ? await folderInto(appSettings, from.name)
+                : await createInto(runtimes, appSettings, from.name, from.private);
       if (!path.success) return path;
 
       if (projects.some((project) => project.path === path.data)) {
@@ -443,9 +455,11 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
       if (!parsed.success) {
         return { success: false, error: { kind: 'not-a-repository', path: path.data } };
       }
-      const inspection = await runtimes.git.inspectPath({ path: parsed.data });
-      if (!inspection.success || inspection.data.kind !== 'repository') {
-        return { success: false, error: { kind: 'not-a-repository', path: path.data } };
+      if (from.kind !== 'empty') {
+        const inspection = await runtimes.git.inspectPath({ path: parsed.data });
+        if (!inspection.success || inspection.data.kind !== 'repository') {
+          return { success: false, error: { kind: 'not-a-repository', path: path.data } };
+        }
       }
 
       const id = crypto.randomUUID();
@@ -455,6 +469,7 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
         path: path.data,
         district: free ?? `${AWAY}${id}`,
         foundedAt: new Date().toISOString(),
+        ...(from.kind === 'empty' ? { folderOnly: true } : {}),
       };
       await save([...projects, project]);
       return { success: true, data: project };
@@ -480,7 +495,9 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
 
     async pictures(id, many) {
       const project = await find(id);
-      return project ? picturesIn(project.path, many, runtimes.env) : { pictures: [], more: 0 };
+      return project
+        ? picturesIn(project.path, many, runtimes.env, onlyFolder(project))
+        : { pictures: [], more: 0 };
     },
 
     async picture(id, from) {
@@ -626,9 +643,11 @@ export function createProjects(runtimes: MenderRuntimes, appSettings: AppSetting
       if (!parsed.success) {
         return { success: false, error: { kind: 'not-a-repository', path: picked.data } };
       }
-      const inspection = await runtimes.git.inspectPath({ path: parsed.data });
-      if (!inspection.success || inspection.data.kind !== 'repository') {
-        return { success: false, error: { kind: 'not-a-repository', path: picked.data } };
+      if (!project.folderOnly) {
+        const inspection = await runtimes.git.inspectPath({ path: parsed.data });
+        if (!inspection.success || inspection.data.kind !== 'repository') {
+          return { success: false, error: { kind: 'not-a-repository', path: picked.data } };
+        }
       }
       const relinked = { ...project, path: picked.data };
       await save(projects.map((each) => (each.id === id ? relinked : each)));
@@ -776,6 +795,39 @@ function whatCloneSaid(error: { type: string; message?: string; stderr?: string 
       return 'nothing answers at that address.';
     default:
       return error.message ?? 'the clone did not take.';
+  }
+}
+
+/** Made as a plain folder, and nobody has run `git init` in it since. */
+function onlyFolder(project: Project): boolean {
+  return project.folderOnly === true && !existsSync(join(project.path, '.git'));
+}
+
+/** A plain folder with nothing in it, for work that is not code. */
+async function folderInto(appSettings: AppSettings, name: string): Promise<Landed> {
+  /* What was written is what it is called, spaces and all; only what a folder
+     cannot be called is taken out. */
+  const written = name
+    .replace(/[/:\\\0]/g, '-')
+    .trim()
+    .replace(/^\.+/, '');
+  if (!written) {
+    return { success: false, error: { kind: 'create-failed', said: 'that name will not do.' } };
+  }
+  const root = await projectsRoot(appSettings);
+  const target = join(root, written);
+  if (existsSync(target)) {
+    return {
+      success: false,
+      error: { kind: 'create-failed', said: `${written} is already on disk here.` },
+    };
+  }
+  try {
+    await mkdir(target, { recursive: true });
+    return { success: true, data: target };
+  } catch (error) {
+    const said = error instanceof Error ? error.message : String(error);
+    return { success: false, error: { kind: 'create-failed', said } };
   }
 }
 

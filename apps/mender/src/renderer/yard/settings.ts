@@ -122,6 +122,9 @@ const PAGES: { page: Page; said: string; icon: string }[] = [
   { page: 'git', said: 'Git', icon: 'ring' },
 ];
 
+/** The pages that mean something without a repository. */
+const FOLDER_PAGES: Page[] = ['general', 'sessions', 'timetable'];
+
 /** Whichever page was open last, so coming back to settings lands there. */
 let lastPage: Page = 'general';
 
@@ -132,7 +135,11 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   let now = state;
   let trouble: string | null = null;
   let armed: number | undefined;
-  let page: Page = state.fresh ? 'general' : lastPage;
+  const pages = state.project.folderOnly
+    ? PAGES.filter((one) => FOLDER_PAGES.includes(one.page))
+    : PAGES;
+  let page: Page =
+    state.fresh || !pages.some((one) => one.page === lastPage) ? 'general' : lastPage;
 
   const back = el('div', 'st-back');
   const panel = glaze(el('div', 'st-win'), { tint: overIsland() ? TINT_ISLAND : undefined });
@@ -174,7 +181,11 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   const nameCard = el('div', 'st-card');
   nameCard.append(
     formRowSub('Name', 'on the rack and its flag', name),
-    formRowSub('Where it lives', 'the checkout', whereLine)
+    formRowSub(
+      'Where it lives',
+      state.project.folderOnly ? 'its folder' : 'the checkout',
+      whereLine
+    )
   );
 
   const heading = el('h2', '');
@@ -210,7 +221,9 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   rail.appendChild(me);
 
   const welcome = el('p', 'st-welcome');
-  const faces = section('Its face · found in the checkout');
+  const faces = section(
+    state.project.folderOnly ? 'Its face · found in the folder' : 'Its face · found in the checkout'
+  );
   const excludes = section('Left out of search');
   const danger = section('');
   const ending = section('When a session ends');
@@ -233,7 +246,7 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   body.append(...Object.values(pageRoots));
 
   const tabs = new Map<Page, { root: HTMLButtonElement; sub: HTMLElement }>();
-  for (const one of PAGES) {
+  for (const one of pages) {
     const tab = el('button', 'st-tab');
     tab.type = 'button';
     const icon = el('span', 'st-tab-i');
@@ -251,8 +264,8 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
   rail.addEventListener('keydown', (event) => {
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     event.preventDefault();
-    const at = PAGES.findIndex((one) => one.page === page);
-    const next = PAGES[(at + (event.key === 'ArrowDown' ? 1 : PAGES.length - 1)) % PAGES.length];
+    const at = pages.findIndex((one) => one.page === page);
+    const next = pages[(at + (event.key === 'ArrowDown' ? 1 : pages.length - 1)) % pages.length];
     if (!next) return;
     go(next.page);
     tabs.get(next.page)?.root.focus();
@@ -724,7 +737,9 @@ export function openSettings(state: SettingsState, does: SettingsDoings): Settin
     const kinds: [ScheduleWhen['kind'], string][] = [
       ['daily', 'Every day'],
       ['hours', 'Every few hours'],
-      ['push', 'On every push'],
+      ...(now.project.folderOnly
+        ? []
+        : ([['push', 'On every push']] as [ScheduleWhen['kind'], string][])),
     ];
     for (const [kind, said] of kinds) {
       when.appendChild(

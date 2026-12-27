@@ -40,6 +40,8 @@ export interface NewSessionHooks {
   past?: boolean;
   /** Start with its own isolated workspace already on, the box naming it. */
   isolated?: boolean;
+  /** A plain folder: no repository, so no copy of it can be cut. */
+  folderOnly?: boolean;
   history(): Promise<PastSession[]>;
   elsewhere(): Promise<PastSession[]>;
   told(session: PastSession): Promise<PastTold>;
@@ -57,7 +59,7 @@ export interface NewSessionSign {
 }
 
 export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
-  let isolated = Boolean(hooks.isolated);
+  let isolated = Boolean(hooks.isolated) && !hooks.folderOnly;
   /* Command-N hangs the sign with isolation already on, which is a guess
      about a conversation. Only a press on the tile itself says a terminal
      wants a copy of its own. */
@@ -150,6 +152,10 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
       isolatedByHand = true;
     }
   );
+  if (hooks.folderOnly) {
+    iso.face.remove();
+    tiles.style.gridTemplateColumns = 'repeat(2, 1fr)';
+  }
   const past = tile(
     KIT_NAMES.lanternOn,
     40,

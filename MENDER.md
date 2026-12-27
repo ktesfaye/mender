@@ -536,7 +536,12 @@ exist anywhere yet. The first is the plain folder picker it always was.
 Clone asks for an address on the same line the question opened on. Start
 asks for a name and lets you flip it between private and public, then makes
 it for real, on whatever GitHub this machine is signed in to, and clones it
-straight back down. Whichever way it arrived, it lands the same place a
+straight back down. Or it is flipped to no repo, and what is made is
+a plain folder on this Mac and nothing else, for research or writing or
+anything that is not code: it says "a plain folder" under its name, and
+nothing about branches, commits, copies of its own or pull requests is offered
+in there, until somebody runs `git init` in it and it is a checkout like any
+other. Whichever way it arrived, it lands the same place a
 folder pick always did: a fresh district, its settings open, asking what it
 looks like standing in its own yard.
 

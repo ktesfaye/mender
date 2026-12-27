@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { ShellEnvManager } from '@emdash/core/services/shell-env/node';
@@ -131,16 +131,23 @@ async function looked(path: string): Promise<{ image: NativeImage | null; w: num
 export async function picturesIn(
   checkout: string,
   many: number,
-  env: EnvSource
+  env: EnvSource,
+  folderOnly = false
 ): Promise<{ pictures: Picture[]; more: number }> {
   let listed: string[];
   try {
-    const { stdout } = await ran('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
-      cwd: checkout,
-      maxBuffer: 64 * 1024 * 1024,
-      env: await env.current(),
-    });
-    listed = stdout.split('\0').filter((path) => IMAGE.test(path));
+    if (folderOnly) {
+      /* No repository to ask, so the folder itself is read. */
+      const all = await readdir(checkout, { recursive: true });
+      listed = all.filter((path) => IMAGE.test(path) && !/(^|\/)(\.|node_modules\/)/.test(path));
+    } else {
+      const { stdout } = await ran('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
+        cwd: checkout,
+        maxBuffer: 64 * 1024 * 1024,
+        env: await env.current(),
+      });
+      listed = stdout.split('\0').filter((path) => IMAGE.test(path));
+    }
   } catch (caught) {
     noteCaught('pictures.ts:142', caught);
     return { pictures: [], more: 0 };

@@ -1105,6 +1105,16 @@ real repository to test with is exactly what this job is not allowed to do.
 That path was read closely instead of run, and it is the one place in this
 feature to look first if it turns out to be wrong.
 
+**A new project does not have to be a repository.** "Start a new one" flips
+between no repo, private and public, and no repo makes a plain folder under the
+projects folder, never touching git or GitHub. The project carries
+`folderOnly`, which drops by itself once there is a `.git` in it: its settings
+have no "Own copies" or "Git" page and no push schedule, the new-session sign
+has no copy of its own, the checkout board is only the ways into the folder,
+and cutting a workspace there is refused in words. Driven: made "sleep
+research", its settings opened, walked the folder, read a file and had a
+session change it.
+
 **A project can say what runs when a worktree is cut.** A fourth section on
 the settings window, "what runs when a worktree is cut," holds four plain
 lines — prepare, setup, run, teardown — each just a line of shell, blank

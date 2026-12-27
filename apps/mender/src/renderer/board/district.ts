@@ -1,9 +1,9 @@
-import { swallowed } from '../watch/caught';
 import { parseNativeAbsolute } from '@emdash/core/primitives/path/api';
 import { shortName, type CheckoutHeadState } from '@emdash/core/runtimes/git/api';
 import { ReplicaState } from '@emdash/wire/live';
 import type { MissingDep } from '@shared/app-settings';
 import { badge, chip, dom, h, label, pressable, sign, tile } from '../glass/f';
+import { swallowed } from '../watch/caught';
 import type { MenderClient } from '../wire';
 import { saying } from './made';
 import type { Row, Tone } from './row';
@@ -64,6 +64,8 @@ const BRIEF = 5;
 export interface Place {
   name: string;
   path: string;
+  /** A plain folder with no repository: nothing about branches or commits. */
+  folderOnly?: boolean;
   /**
    * Where this place's own history starts.
    *
@@ -99,9 +101,14 @@ export function guideLines(missing: boolean): Row[] {
   if (!missing) return [];
   return [
     dom(
-      tile('page', 'Write a CLAUDE.md for it', 'so whoever works here starts knowing what this is', {
-        pick: 'init',
-      })
+      tile(
+        'page',
+        'Write a CLAUDE.md for it',
+        'so whoever works here starts knowing what this is',
+        {
+          pick: 'init',
+        }
+      )
     ),
   ];
 }
@@ -194,6 +201,16 @@ export async function openCheckout(
     changed(build(place, head, status, lately, missing));
   };
   void readMissing();
+
+  /* With no repository there is nothing to follow: the board is where it is
+     and the ways into it. */
+  if (place.folderOnly) {
+    return {
+      rows: () => build(place, head, status, lately, missing),
+      changed: () => [],
+      close: async () => {},
+    };
+  }
 
   const model = client.git.checkout.model;
   const headReplica = new ReplicaState(model.state({ checkout }, 'head'), {
@@ -288,7 +305,8 @@ function build(
     }
   }
   const branch = h('span', 'f-branch', sign('merge', '#9bd28a', 13), branchName(head));
-  const where = h('div', 'f-sub', branch, h('span', 'g-mono', place.path));
+  const where = h('div', 'f-sub', h('span', 'g-mono', place.path));
+  if (!place.folderOnly) where.prepend(branch);
   root.append(h('div', 'f-top', h('div', '', h('h1', '', place.name), where), state));
 
   for (const dep of missing) {
@@ -323,12 +341,17 @@ function build(
     tile('shell', 'Open a shell', 'a real one, in here', { pick: 'shell', wide: true }),
     tile('shell', 'A second shell', 'its own, beside the first', { pick: 'shell2', wide: true }),
     tile('find', 'Find a file', 'by name or by what is in it', { pick: 'hunt', wide: true }),
-    tile('pr', 'What is open for it', 'the pull request, the machines', {
-      pick: 'sent',
-      wide: true,
-    }),
+    ...(place.folderOnly
+      ? []
+      : [
+          tile('pr', 'What is open for it', 'the pull request, the machines', {
+            pick: 'sent',
+            wide: true,
+          }),
+        ]),
     tile('page', 'Walk the folder', 'what is in it', { pick: 'inside', wide: true })
   );
+  if (place.folderOnly) ways.style.gridTemplateColumns = 'repeat(4, 1fr)';
   root.append(ways);
 
   for (const note of notes) {
@@ -358,6 +381,8 @@ function build(
     }
     root.append(h('div', 'f-sec', label('running here'), chips));
   }
+
+  if (place.folderOnly) return [dom(root)];
 
   const left = h('div', '', label('uncommitted'));
   const card = h('div', 'f-card');
@@ -506,7 +531,8 @@ function shortAddress(url: string): string {
     const at = new URL(url);
     const path = at.pathname === '/' ? '' : at.pathname;
     return `:${at.port || (at.protocol === 'https:' ? '443' : '80')}${path}`;
-  } catch (caught) { swallowed('district.508', caught);
+  } catch (caught) {
+    swallowed('district.508', caught);
     return url;
   }
 }

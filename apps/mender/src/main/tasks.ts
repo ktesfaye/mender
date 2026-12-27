@@ -468,6 +468,12 @@ export function createTasks(
     from?: string | null
   ): Promise<{ success: true; data: Workspace } | { success: false; error: TaskError }> =>
     trackOp(log, 'workspace cut', { area: 'tasks' }, async (op) => {
+      if (found.folderOnly) {
+        return fail({
+          kind: 'refused',
+          because: `${found.name} is a plain folder with no repository, so there is nothing to cut a copy from.`,
+        });
+      }
       const repository = await op.stage('repository', () => repositoryOf(runtimes, found));
       if (!repository.success) return repository;
 
@@ -613,7 +619,7 @@ export function createTasks(
     return {
       ...rest,
       id: crypto.randomUUID(),
-      branch: (await currentBranch(runtimes, parsed.data)) ?? 'HEAD',
+      branch: found.folderOnly ? '' : ((await currentBranch(runtimes, parsed.data)) ?? 'HEAD'),
       base: null,
       path: found.path,
       startedAt: new Date().toISOString(),

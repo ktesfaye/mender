@@ -549,6 +549,7 @@ async function boot(): Promise<void> {
         {
           name: 'name' in where ? where.name : project.name,
           path: where.path,
+          ...(project.folderOnly ? { folderOnly: true } : {}),
           ...(session ? { since: session.base ?? null } : {}),
           ...(session
             ? {
@@ -744,7 +745,11 @@ async function boot(): Promise<void> {
             titling.mode === 'mcp' ? 'a server' : titling.mode === 'skill' ? 'a skill' : 'its name',
           go: back,
         });
-      if (live) steps.push({ said: 'the checkout', go: back });
+      if (live)
+        steps.push({
+          said: open && projectOn(open.district)?.folderOnly ? 'the folder' : 'the checkout',
+          go: back,
+        });
       if (walking) steps.push({ said: 'files', go: back });
       if (hunt) steps.push({ said: 'looking', go: back });
       if (looked) steps.push({ said: 'history', go: back });
@@ -1997,6 +2002,7 @@ async function boot(): Promise<void> {
         folder: () => void settle(),
         clone: (url) => void settle({ kind: 'clone', url }),
         create: (name, isPrivate) => void settle({ kind: 'create', name, private: isPrivate }),
+        empty: (name) => void settle({ kind: 'empty', name }),
         closed: () => {
           founding = null;
         },
@@ -3267,7 +3273,8 @@ async function boot(): Promise<void> {
         return;
       }
       openedLive = live;
-      opened = { path, content: live.current() };
+      const plain = open ? projectOn(open.district)?.folderOnly : false;
+      opened = { path, content: live.current(), ...(plain ? { folderOnly: true } : {}) };
       wood(read(opened));
       // A picture shows the picture, not its size in a binary line. Asked for
       // once, off the side: nothing here waits on it to show the rest.
@@ -3325,7 +3332,11 @@ async function boot(): Promise<void> {
       }
       const again = await client.files.content.state({ path: whole.data }, 'content').snapshot();
       if (opened !== file) return;
-      opened = { path: file.path, content: again.data };
+      opened = {
+        path: file.path,
+        content: again.data,
+        ...(file.folderOnly ? { folderOnly: true } : {}),
+      };
       wood(read(opened));
       yard.line.take();
       say('written.', 2000);
@@ -4849,6 +4860,7 @@ async function boot(): Promise<void> {
         ...(asked.among ? { among: asked.among } : {}),
         past,
         isolated,
+        ...(project.folderOnly ? { folderOnly: true } : {}),
         history: () =>
           client.tasks
             .claudeHistory({ project: project.id, ...scoped }, { timeoutMs: 5000 })
@@ -5648,7 +5660,12 @@ async function boot(): Promise<void> {
         return;
       }
       if (pick.startsWith('extra:')) {
-        const [, rule, task, extra] = pick.split(':') as [string, 'try' | 'keep' | 'refuse', string, string];
+        const [, rule, task, extra] = pick.split(':') as [
+          string,
+          'try' | 'keep' | 'refuse',
+          string,
+          string,
+        ];
         void client.jobs.ruleOnExtra({ task, extra, rule }, { timeoutMs: 0 }).then(
           (done) => say(done.text, 4000),
           () => say('that did not go through.', 6000)

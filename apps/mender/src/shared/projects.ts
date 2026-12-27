@@ -30,6 +30,10 @@ export const projectSchema = z.object({
       `list` and never stored — a folder moved or deleted outside the
       village shows up here without anything writing it down. */
   available: z.boolean().optional(),
+  /** A plain folder with no repository in it: somewhere to read and write
+      rather than to build. Nothing about branches, commits or copies is
+      offered there. Lets go by itself if somebody runs `git init` in it. */
+  folderOnly: z.boolean().optional(),
 });
 
 export type Project = z.infer<typeof projectSchema>;
@@ -40,6 +44,8 @@ export const foundFromSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('folder') }),
   z.object({ kind: z.literal('clone'), url: z.string() }),
   z.object({ kind: z.literal('create'), name: z.string(), private: z.boolean() }),
+  /** A plain new folder, no repository anywhere. */
+  z.object({ kind: z.literal('empty'), name: z.string() }),
   /** A folder dragged straight off the Finder onto the island: the path is
       already known, so there is no dialog to open. */
   z.object({ kind: z.literal('path'), path: z.string() }),

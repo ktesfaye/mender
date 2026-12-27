@@ -398,6 +398,8 @@ export async function openYard(
      saying before anything else about it, because nothing else on the board
      means anything until it is put right. */
   if (!parsed.success) health = 'path-moved';
+  /* A plain folder has no branch to stand on and no changelog to read. */
+  const folderOnly = from.project.folderOnly === true;
   /* Only the newest ask is kept, so a slow read never lands over a newer one. */
   let reading = 0;
   let readAt: string | undefined;
@@ -416,7 +418,7 @@ export async function openYard(
       () => {}
     );
   };
-  if (parsed.success) {
+  if (parsed.success && !folderOnly) {
     const model = client.git.checkout.model;
     const watch = new ReplicaState(model.state({ checkout: parsed.data }, 'head'), {
       onChange: (value) => {
@@ -536,6 +538,7 @@ export async function openYard(
  */
 function standing(project: Project, head: CheckoutHeadState | undefined): string {
   const folder = project.path.replace(/\/+$/, '').split('/').at(-1) ?? project.name;
+  if (project.folderOnly) return 'a plain folder';
   if (!head) return folder;
   if (head.kind === 'detached') return `${folder} · adrift at ${head.shortHash}`;
   const branch = shortName(head.ref);

@@ -391,6 +391,9 @@
   gap: 22px;
   align-items: end;
 }
+.i-f1.i-three {
+  grid-template-columns: 1fr 340px;
+}
 .i-f1.i-one {
   grid-template-columns: 1fr;
 }

@@ -128,8 +128,10 @@ export async function openCard(
     },
   });
 
-  const parsed = parseNativeAbsolute(task.path);
-  const checkout = parsed.success ? parsed.data : null;
+  /* One in the project's own folder loses nothing by coming down, so git is
+     not asked, and in a plain folder there is no git to ask. */
+  const parsed = task.shared ? null : parseNativeAbsolute(task.path);
+  const checkout = parsed?.success ? parsed.data : null;
   const model = client.git.checkout.model;
   const status = checkout
     ? new ReplicaState<{ kind: string; entries?: Record<string, unknown> }>(
