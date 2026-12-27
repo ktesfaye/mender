@@ -27,13 +27,20 @@ export interface NewSessionAsk {
   isolated: boolean;
   terminal: boolean;
   past: PastSession | null;
+  /** Who a conversation is with. */
+  hand: string;
 }
+
+/** The two the village is kept working with. */
+const HANDS = ['claude', 'codex'];
 
 export interface NewSessionHooks {
   /** Where it is, said under the title: "on the crop farm". */
   where: string;
-  /** Who a conversation would be put to work with. */
+  /** Who a conversation is put to work with unless somebody else is picked. */
   hand: string;
+  /** Which agents are on this machine, by id. */
+  here(): Promise<string[]>;
   /** The folder it works in when it is not isolated. */
   among?: string;
   /** Open straight onto the board a past session is picked from. */
@@ -65,6 +72,7 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
      wants a copy of its own. */
   let isolatedByHand = false;
   let terminal = false;
+  let hand = hooks.hand;
   let revivable: string | null = null;
   let closed = false;
 
@@ -90,12 +98,11 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
     return c;
   };
   const chipWhere = chip('flag', '#f2c66d', hooks.where);
-  const chipHand = chip('spark', '#ffb896', hooks.hand);
   const chipHome = h('span', 'g-chip');
   const homeDot = h('span', 'g-dot');
   const homeText = document.createTextNode('');
   chipHome.append(homeDot, homeText);
-  sub.append(chipWhere, chipHand, chipHome);
+  sub.append(chipWhere, chipHome);
 
   const asked = h('div', 'gs-sec');
   const labelRow = h('div', 'gs-labelrow');
@@ -111,6 +118,36 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
     cnt.style.display = box.value ? 'none' : '';
   });
   asked.append(labelRow, field);
+
+  const who = h('div', 'gs-sec gs-hands');
+  who.append(h('div', 'g-pix g-label', 'who works in it'));
+  const offered = HANDS.includes(hooks.hand) ? HANDS : [hooks.hand, ...HANDS];
+  const away = new Set<string>();
+  const faces = offered.map((id) => {
+    const face = h('button', 'gs-hand g-card') as HTMLButtonElement;
+    face.type = 'button';
+    const tick = px('check', '#f2c66d', 11);
+    const gone = h('small', '', 'not on this machine');
+    face.append(px(signOf(id).icon, signOf(id).color, 16), h('b', '', id), gone, tick);
+    face.addEventListener('click', () => {
+      hand = id;
+      paint();
+      box.focus();
+    });
+    who.append(face);
+    return { id, face, tick, gone };
+  });
+  void hooks
+    .here()
+    .then((here) => {
+      /* Nobody at all means the machine has not been looked over yet. */
+      if (!offered.some((id) => here.includes(id))) return;
+      for (const id of offered) if (!here.includes(id)) away.add(id);
+      const left = offered.find((id) => !away.has(id));
+      if (away.has(hand) && left) hand = left;
+      if (!closed) paint();
+    })
+    .catch((error: unknown) => swallowed('new-session.here', error));
 
   const tilesWrap = h('div', 'gs-sec');
   tilesWrap.append(h('div', 'g-pix g-label', 'where it works'));
@@ -160,7 +197,7 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
     KIT_NAMES.lanternOn,
     40,
     'Start from a past one',
-    'pick up a conversation already had, with all it said.',
+    'pick up a conversation already had with claude, with all it said.',
     () => {
       openPast();
     }
@@ -186,7 +223,7 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
   const go = h('span', 'g-pill');
   bar.append(cancel, go);
 
-  win.append(shut, crumbs, title, sub, asked, tilesWrap, plan, bar);
+  win.append(shut, crumbs, title, sub, asked, who, tilesWrap, plan, bar);
 
   /** The sign turns over to the past-session board and back again. */
   let pastBoard: { close(): void } | null = null;
@@ -223,6 +260,14 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
     ] as const) {
       t.face.classList.toggle('g-on', on);
       t.tag.style.display = on ? 'flex' : 'none';
+    }
+    for (const each of faces) {
+      const on = each.id === hand;
+      each.face.classList.toggle('g-on', on);
+      each.face.setAttribute('aria-pressed', String(on));
+      each.face.disabled = away.has(each.id);
+      each.tick.style.display = on ? '' : 'none';
+      each.gone.style.display = away.has(each.id) ? '' : 'none';
     }
     const folder = hooks.among ?? "the project's own folder";
     box.placeholder = terminal
@@ -266,16 +311,16 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
         step('house', '#9bd28a', 'works in the folder', `${folder}, beside anyone else there`),
         h('span', 'gs-div'),
         step(
-          terminal ? 'term' : 'spark',
-          '#ffb896',
-          terminal ? 'a plain shell' : hooks.hand,
+          terminal ? 'term' : signOf(hand).icon,
+          terminal ? '#ffb896' : signOf(hand).color,
+          terminal ? 'a plain shell' : hand,
           terminal ? 'what you type is run first' : 'starts right away'
         )
       );
     }
     go.replaceChildren(
       px(terminal ? 'term' : 'flame', '#2a1b09', 15),
-      document.createTextNode(terminal ? 'open terminal' : `put ${hooks.hand} to work`)
+      document.createTextNode(terminal ? 'open terminal' : `put ${hand} to work`)
     );
   };
 
@@ -286,6 +331,7 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
       isolated,
       terminal,
       past,
+      hand: past && !terminal ? 'claude' : hand,
     };
     close();
     hooks.submit(ask);
@@ -346,6 +392,12 @@ export function openNewSession(hooks: NewSessionHooks): NewSessionSign {
     },
     close,
   };
+}
+
+function signOf(hand: string): { icon: string; color: string } {
+  return hand === 'codex'
+    ? { icon: 'knot', color: '#9fd6c8' }
+    : { icon: 'spark', color: '#ffb896' };
 }
 
 function h(tag: string, cls = '', words = ''): HTMLElement {

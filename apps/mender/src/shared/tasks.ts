@@ -167,6 +167,8 @@ export const tasksContract = defineContract({
       /** An isolated workspace already standing, to work in beside whoever
           else is in there. */
       workspace: z.string().optional(),
+      /** Who works in it. Omitted, whoever a fresh session starts with. */
+      agent: z.string().optional(),
     }),
     data: taskSchema,
     error: taskErrorSchema,

@@ -1249,6 +1249,8 @@ async function boot(): Promise<void> {
       brief?: string;
       /** The ticket it was started for, and where to move it once it has. */
       jira?: { site: string; key: string; to: string[] };
+      /** Who was picked to work in it. */
+      hand?: string;
     } | null = null;
     /** Set while an existing session is being called something else, or —
         the same one line, the same keys — while a custom server is being
@@ -4857,6 +4859,10 @@ async function boot(): Promise<void> {
       sign = openNewSession({
         where: `on the ${aim.district.name.toLowerCase()}`,
         hand: defaultHand,
+        here: async () =>
+          (await client.appSettings.hands({}, { timeoutMs: 0 }))
+            .filter((one) => one.here)
+            .map((one) => one.id),
         ...(asked.among ? { among: asked.among } : {}),
         past,
         isolated,
@@ -4888,11 +4894,11 @@ async function boot(): Promise<void> {
         submit: (ask) => {
           sign = null;
           takeUp();
-          const hand = ask.past && !ask.terminal ? 'claude' : defaultHand;
           naming = {
             ...asked,
-            written: ask.text || ask.past?.title || (ask.terminal ? 'terminal' : hand),
+            written: ask.text || ask.past?.title || (ask.terminal ? 'terminal' : ask.hand),
             terminal: ask.terminal,
+            ...(ask.terminal ? {} : { hand: ask.hand }),
             isolated: ask.isolated,
             resume: ask.past ? { id: ask.past.id, title: ask.past.title } : null,
             said: ask.text,
@@ -5095,7 +5101,7 @@ async function boot(): Promise<void> {
 
     const begin = async (): Promise<void> => {
       if (!naming) return;
-      const { project, slot, written, terminal, resume, isolated, brief, jira } = naming;
+      const { project, slot, written, terminal, resume, isolated, brief, jira, hand } = naming;
       const said = naming.said ?? written;
       const aim = open;
       naming = null;
@@ -5135,6 +5141,7 @@ async function boot(): Promise<void> {
             name: written,
             slot,
             kind: terminal ? 'shell' : undefined,
+            ...(hand ? { agent: hand } : {}),
             ...(isolated ? { isolated: true } : {}),
             ...(!isolated && workspaceOf(project.id) ? { workspace: workspaceOf(project.id) } : {}),
           },

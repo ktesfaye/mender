@@ -28,8 +28,8 @@ export function createTasksController(
   return createController(tasksContract, {
     all: expose(tasksContract.all, { list: () => tasks.watch() }),
     list: ({ project }) => tasks.list(project),
-    begin: ({ project, name, slot, kind, branch, isolated, workspace }) =>
-      tasks.begin(project, name, slot, kind, branch, isolated, workspace),
+    begin: ({ project, name, slot, kind, branch, isolated, workspace, agent }) =>
+      tasks.begin(project, name, slot, kind, branch, isolated, workspace, agent),
     workspaces: expose(tasksContract.workspaces, { list: () => tasks.watchWorkspaces() }),
     cutWorkspace: ({ project, name }) => tasks.cutWorkspace(project, name),
     dropCost: ({ id }) => tasks.dropCost(id),

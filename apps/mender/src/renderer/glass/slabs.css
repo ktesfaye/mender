@@ -61,7 +61,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  height: 112px;
+  height: 92px;
   padding: 16px 18px 30px;
   font: 500 20px var(--g-serif);
   font-variation-settings:
@@ -83,6 +83,48 @@
   font: 12px var(--g-sans);
   color: var(--g-ink-3);
   pointer-events: none;
+}
+.gs-hands {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.gs-hands .g-label {
+  margin: 0 auto 0 4px;
+}
+.gs-hand {
+  border: 0;
+  outline: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: var(--g-sans);
+}
+.gs-hand:not(.g-on):not(:disabled):hover,
+.gs-hand:not(.g-on):focus-visible {
+  background: rgba(255, 240, 215, 0.07);
+}
+.gs-hand b {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--g-gold);
+}
+.gs-hand small {
+  font-size: 11.5px;
+  color: var(--g-ink-3);
+}
+.gs-hand:disabled {
+  cursor: default;
+}
+.gs-hand:disabled b {
+  color: var(--g-ink-3);
 }
 .gs-tiles {
   display: grid;

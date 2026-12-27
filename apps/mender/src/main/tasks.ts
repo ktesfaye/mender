@@ -157,7 +157,9 @@ export interface Tasks {
     isolated?: boolean,
     /** An isolated workspace already standing, to work in beside whoever
         else is in there. Outranks both of the above. */
-    workspace?: string
+    workspace?: string,
+    /** Who works in it. Without it, whoever a fresh session starts with. */
+    agent?: string
   ): Promise<{ success: true; data: Task } | { success: false; error: TaskError }>;
   /** Every isolated workspace, as it changes. */
   watchWorkspaces(): Cell<Workspace[]>;
@@ -838,7 +840,7 @@ export function createTasks(
       }
     },
 
-    begin: (project, name, slot, kind, branch, isolated, workspace) =>
+    begin: (project, name, slot, kind, branch, isolated, workspace, agent) =>
       trackOp(
         log,
         'task begin',
@@ -864,6 +866,7 @@ export function createTasks(
             title: written,
             slot,
             ...(kind === 'terminal' || kind === 'shell' ? { kind } : {}),
+            ...(agent ? { agent } : {}),
           };
 
           if (workspace) {

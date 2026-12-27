@@ -931,8 +931,9 @@ own prompt says so plainly instead of pretending there is something to weigh.
 
 **A new session is asked for on a signboard.** Right-clicking the empty hook
 hangs a timber board over the village on two cords, the one place in the app
-with a box you write in rather than the line: what it is for, and under it
-three tiles. In its own
+with a box you write in rather than the line: what it is for, under it who
+works in it, claude or codex, opening on whoever the windmill says a fresh
+session starts with, and under that three tiles. In its own
 isolated workspace cuts a worktree on its own branch instead of the project's
 folder. Start from a past session turns the sign over to a wider board
 of the Claude Code conversations already had in that folder: a line to find
