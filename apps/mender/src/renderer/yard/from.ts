@@ -12,6 +12,7 @@
 
 import type { Ask, Deed, Errand, Failure, Glance, Kit, Mood, Pack, Told } from '@shared/agents';
 import type { FiveHours } from '@shared/five-hours';
+import type { Job } from '@shared/job';
 import { isDear } from '@shared/hungry';
 import { PICK_UP_SAID } from '@shared/pick-up';
 import type { Project } from '@shared/projects';
@@ -144,6 +145,8 @@ export interface Standing {
   workspaces?: readonly Signboard[];
   /** The page the session you are standing in is building, and every look at it. */
   building?: Building;
+  /** The job it is on, when it took on something big. */
+  job?: Job;
 }
 
 /** The turn the newest note opened, which is the one being answered now. */
@@ -288,6 +291,7 @@ function sessionOf(
     steps: stepsOf(told?.deeds ?? []),
     made: madeOf(told),
     ...(from.building ? { building: from.building } : {}),
+    ...(from.job ? { job: from.job } : {}),
     agents: [
       ...(told?.errands ?? []).map(handOf),
       ...(told?.deeds ?? []).filter((one) => one.job && !one.job.away).map(commandOf),
@@ -687,12 +691,30 @@ function plainOf(deed: DeedIn): Plain {
     }
     case 'tool-group':
       return { kind: 'look', looked: 'check' };
-    default:
+    default: {
+      const job = /mender__(\w+)/.exec(deed.did)?.[1];
+      if (job === 'job') return { kind: 'look', looked: 'check' };
+      if (job && JOB_DEEDS[job]) return { kind: 'act', said: JOB_DEEDS[job] };
       return /^(ToolSearch|ListAgents|TodoWrite|Skill)\b/.test(deed.did)
         ? { kind: 'look', looked: 'check' }
         : { kind: 'act' };
+    }
   }
 }
+
+/** What the tools a job is run with did, in words rather than their names. */
+const JOB_DEEDS: Record<string, string> = {
+  start_job: 'opened the job',
+  change_pieces: 'changed what is in the job',
+  take_piece: 'took a piece on',
+  say_to_team: 'said something to the team',
+  hand_over_piece: 'handed a piece over to be tried',
+  judge_piece: 'judged a piece',
+  offer_extra: 'laid out an extra',
+  finish_job: 'closed the job',
+  pause_job: 'paused the job',
+  carry_on_job: 'picked the job back up',
+};
 
 function stepOf(deed: {
   id: string;
@@ -781,7 +803,13 @@ function handOf(errand: Errand): Hand {
     ...(errand.tokens ? { tokens: tokensSaid(errand.tokens), tokenCount: errand.tokens } : {}),
     ...(errand.since ? { since: errand.since } : {}),
     ...(errand.ran ? { ran: errand.ran } : {}),
+    ...(errand.model ? { model: familyOf(errand.model) } : {}),
   };
+}
+
+/** "claude-opus-5-6" as one word, "opus". */
+function familyOf(model: string): string {
+  return /fable|mythos|opus|sonnet|haiku/.exec(model)?.[0] ?? model;
 }
 
 /**

@@ -8,10 +8,12 @@ import { peek } from '@emdash/wire/state';
 import { app, BrowserWindow } from 'electron';
 import { MENDER_ATTEND_CHANNEL, MENDER_TABLE_CHANNEL } from '@shared/channels';
 import type { WorkingState } from '../shared/agents';
+import { isDear } from '../shared/hungry';
 import type { Agents } from './agents';
 import type { Crew } from './crew';
 import type { JiraHands } from './jira';
 import type { JiraLaunch } from './jira-launch';
+import type { Jobs } from './jobs';
 import { mergeRequestSaid } from './mr';
 import { noteCaught, lost } from './ops';
 import type { Projects } from './projects';
@@ -42,12 +44,15 @@ interface Start {
   workspace?: string;
   /** Make it a lead: it supervises and may not touch code. */
   lead?: boolean;
+  /** What it thinks with, in plain words ("opus", "haiku"). */
+  model?: string;
   conversation?: string;
 }
 
 /** What the door needs besides the sessions themselves. */
 export interface DoorDeps {
   crew: Crew;
+  jobs: Jobs;
   jira: JiraHands;
   launch: JiraLaunch;
   runtimes: MenderRuntimes;
@@ -76,7 +81,7 @@ export function openSessionDoor(
   projects: Projects,
   deps: DoorDeps
 ): SessionDoor {
-  const { crew, jira, launch } = deps;
+  const { crew, jobs, jira, launch } = deps;
   const token = randomBytes(24).toString('hex');
 
   /** Which project and, if it is inside an isolated copy, which workspace a
@@ -139,6 +144,28 @@ export function openSessionDoor(
     const lead = Boolean(body.lead);
     if (lead && body.terminal) return { ok: false, text: 'a lead is a chat session, not a shell.' };
     if (lead) into = undefined;
+    /* What it thinks with is fixed on before anybody starts in it. Somebody
+       on the dearest model, or in the middle of a job, handing work out
+       without saying gets Opus: a session starts on whatever was last chosen
+       otherwise, and work handed out on Fable is how a window goes in an hour. */
+    let model: { id: string; name: string } | undefined;
+    if (!body.terminal && (!body.agent || body.agent === 'claude')) {
+      const kit = asker ? peek(agents.kit(asker)) : undefined;
+      const want = body.model?.trim() || (kit && (isDear(kit) || jobs.owns(asker!)) ? 'opus' : '');
+      const words = want.toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length && kit) {
+        model =
+          kit.models.find((one) => one.id.toLowerCase() === want.toLowerCase()) ??
+          kit.models.find((one) =>
+            words.every((word) => `${one.id} ${one.name}`.toLowerCase().includes(word))
+          );
+        if (!model && body.model)
+          return {
+            ok: false,
+            text: `no model like "${body.model}" here; there is ${kit.models.map((one) => one.name).join(', ') || 'nothing listed yet'}.`,
+          };
+      }
+    }
     const made = await tasks.begin(
       here.project,
       what,
@@ -155,7 +182,9 @@ export function openSessionDoor(
     /* Said before anybody is started in it, since what a session may use is
        fixed when its agent starts. */
     if (lead) await crew.makeLead(id);
-    const supervisor = asker && crew.isLead(asker) ? asker : undefined;
+    if (model) await tasks.remodel(id, model.id);
+    const supervisor =
+      asker && (crew.isLead(asker) || jobs.going(asker)) ? asker : undefined;
     if (supervisor && !lead && !body.terminal) await crew.adopt(id, supervisor);
     if (body.agent) {
       const known = pluginRegistry
@@ -178,7 +207,7 @@ export function openSessionDoor(
     }
     return {
       ok: true,
-      text: `started ${lead ? 'the lead ' : ''}"${made.data.title}" [${id}] in ${lead ? 'the project folder, kept from touching code' : body.isolated ? 'its own copy' : into ? 'the workspace' : 'the project folder'}; its lantern is on the rail.${supervisor && !lead ? ' It is crew under you: you will hear when it asks, breaks, hits a limit, finishes or gets stuck.' : ''}`,
+      text: `started ${lead ? 'the lead ' : ''}"${made.data.title}" [${id}] in ${lead ? 'the project folder, kept from touching code' : body.isolated ? 'its own copy' : into ? 'the workspace' : 'the project folder'}; its lantern is on the rail.${model ? ` It thinks with ${model.name}.` : ''}${supervisor && !lead ? ' It is crew under you: you will hear when it asks, breaks, hits a limit, finishes or gets stuck.' : ''}`,
     };
   };
 
@@ -1070,6 +1099,49 @@ export function openSessionDoor(
     };
   };
 
+  /* ---- the job, for whoever is on it ------------------------------------------- */
+
+  type JobBody = {
+    conversation?: string;
+    who?: string;
+    goal?: string;
+    pieces?: { title: string; done: string }[];
+    add?: { title: string; done: string }[];
+    drop?: string[];
+    cap?: number;
+    text?: string;
+    piece?: string;
+    what?: string;
+    pass?: boolean;
+    found?: string;
+    title?: string;
+    about?: string;
+    where?: string;
+    summary?: string;
+    short?: boolean;
+  };
+  const onJob =
+    (does: (task: string, who: string, body: JobBody) => { ok: boolean; text: string }) =>
+    async (body: JobBody) => {
+      const task = agents.taskOf(String(body.conversation ?? ''));
+      if (!task) return { ok: false, text: 'that session is not one of the village’s.' };
+      const title = (await tasks.list()).find((one) => one.id === task)?.title;
+      /* A helper says who it is, since it speaks with its session's voice; a
+         session of its own is called what its lantern is. */
+      const who =
+        String(body.who ?? '').trim() || (jobs.owns(task) ? 'lead' : (title ?? 'somebody'));
+      const out = does(task, who, body);
+      trace('job', { task, who, ok: out.ok, ...(out.ok ? {} : { said: out.text.slice(0, 120) }) });
+      return out;
+    };
+  const text = (value: unknown): string => String(value ?? '');
+  /** A percentage as said, as a share of the window. */
+  const share = (value: unknown): number | undefined => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || n <= 0) return undefined;
+    return n / 100;
+  };
+
   const routes: Record<string, (body: never) => Promise<{ ok: boolean; text: string }>> = {
     '/start': start as never,
     '/table': table as never,
@@ -1089,6 +1161,32 @@ export function openSessionDoor(
     '/ask-lead': askLead as never,
     '/launch': launchTickets as never,
     '/supervise': supervise as never,
+    '/job-start': onJob((task, _who, b) =>
+      jobs.begin(task, text(b.goal), b.pieces ?? [], share(b.cap))
+    ) as never,
+    '/job': onJob((task, who) => jobs.read(task, who)) as never,
+    '/job-say': onJob((task, who, b) => jobs.say(task, who, text(b.text))) as never,
+    '/job-pieces': onJob((task, _who, b) => jobs.change(task, b.add ?? [], b.drop ?? [])) as never,
+    '/job-take': onJob((task, who, b) => jobs.take(task, text(b.piece), who)) as never,
+    '/job-hand': onJob((task, who, b) =>
+      jobs.handOver(task, text(b.piece), who, text(b.what))
+    ) as never,
+    '/job-judge': onJob((task, who, b) =>
+      jobs.judge(task, text(b.piece), who, b.pass === true, text(b.found))
+    ) as never,
+    '/job-extra': onJob((task, who, b) =>
+      jobs.offer(task, {
+        title: text(b.title),
+        about: text(b.about),
+        ...(b.where ? { where: text(b.where) } : {}),
+        who,
+      })
+    ) as never,
+    '/job-finish': onJob((task, _who, b) =>
+      jobs.finish(task, text(b.summary), b.short === true)
+    ) as never,
+    '/job-pause': onJob((task) => jobs.pause(task)) as never,
+    '/job-resume': onJob((task, _who, b) => jobs.resume(task, share(b.cap))) as never,
     '/workspaces': listWorkspaces as never,
     '/workspace-new': makeWorkspace as never,
     '/workspace-rename': renameWorkspace as never,

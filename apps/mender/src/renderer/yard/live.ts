@@ -20,6 +20,7 @@ import { ReplicaState } from '@emdash/wire/live';
 import type { Ask, Carried, Glance, Kit, Mood, WorkingState } from '@shared/agents';
 import type { BoardVersion } from '@shared/board';
 import type { FiveHours } from '@shared/five-hours';
+import type { Job } from '@shared/job';
 import type { Project } from '@shared/projects';
 import type { Task } from '@shared/tasks';
 import { Naming } from '../board/naming';
@@ -49,6 +50,8 @@ export interface Watching {
   noticed(servers: ReadonlySet<string>): void;
   /** What the yard says right now, for anything that needs to ask. */
   yard(): Yard;
+  /** Something only the board keeps, like what is folded open, changed. */
+  redraw(): void;
   /** The question at the gate, for whoever is listening for a number key. */
   asked(): Ask | null;
   /** Whether somebody is mid-sentence in there, which is what an empty line stops. */
@@ -139,6 +142,7 @@ export async function openYard(
   let from = opening;
   let working: WorkingState | undefined;
   let kit: Kit | undefined;
+  let jobs: Record<string, Job> = {};
   let head: CheckoutHeadState | undefined;
   /* Whether the ground under all of this is where it said it was. Declared up
      here with everything else the yard is built from, because a live model can
@@ -286,6 +290,13 @@ export async function openYard(
     return task ? await client.tasks.files({ id: task.id, like }) : [];
   }, again);
 
+  /** The job of the one you are standing in, its own or the one it was pulled into. */
+  function jobOf(): Job | undefined {
+    const here = from.here;
+    if (!here) return undefined;
+    return jobs[here.id] ?? (here.under ? jobs[here.under] : undefined);
+  }
+
   function build(): Yard {
     return yardOf({
       project: from.project,
@@ -301,6 +312,7 @@ export async function openYard(
       ...(working ? { mood: working.mood } : {}),
       ...(working?.told ? { told: working.told } : {}),
       ...(kit ? { kit } : {}),
+      ...(jobOf() ? { job: jobOf()! } : {}),
       ...(working?.asking ? { asking: working.asking } : {}),
       ...(working?.plan.length ? { plan: working.plan } : {}),
       ...(working?.room === null || working?.room === undefined ? {} : { room: working.room }),
@@ -354,11 +366,19 @@ export async function openYard(
         again();
       },
     });
+    const going = new ReplicaState(client.jobs.jobs.state(undefined, 'all'), {
+      onChange: (value) => {
+        jobs = value ?? {};
+        again();
+      },
+    });
     shut.push(
       () => work.dispose(),
-      () => gear.dispose()
+      () => gear.dispose(),
+      () => going.dispose()
     );
-    await Promise.all([work.ready, gear.ready]);
+    await Promise.all([work.ready, gear.ready, going.ready]);
+    jobs = going.current() ?? {};
     working = work.current();
     kit = gear.current();
     lookAgain();
@@ -424,6 +444,7 @@ export async function openYard(
       again();
     },
     yard: build,
+    redraw: again,
     asked: () => working?.asking ?? null,
     working: () => working?.mood === 'working',
     slash,

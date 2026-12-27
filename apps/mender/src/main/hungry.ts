@@ -43,6 +43,8 @@ export function watchHungry(options: {
   tasks: Tasks;
   usage: ClaudeUsage;
   fiveHours: FiveHoursReader;
+  /** Part of a job with a cap of its own, which is him having answered already. */
+  capped?: (task: string) => boolean;
 }): HungryWatch {
   const { agents, tasks, usage, fiveHours } = options;
   const state = cell<Record<string, Hungry>>({}, { name: 'hungry' });
@@ -76,7 +78,7 @@ export function watchHungry(options: {
     const titles = new Map(peek(tasks.watch()).map((task) => [task.id, task.title]));
 
     for (const { task, session } of mine) {
-      if (peek(state)[task]) continue;
+      if (peek(state)[task] || options.capped?.(task)) continue;
       const spent = recent.find((one) => one.session === session);
       const sofar = whole.find((one) => one.session === session);
       if (!spent || !sofar) continue;

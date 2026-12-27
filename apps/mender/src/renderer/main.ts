@@ -5643,6 +5643,18 @@ async function boot(): Promise<void> {
         dismiss();
         return;
       }
+      if (pick === 'job:redraw') {
+        watching?.redraw();
+        return;
+      }
+      if (pick.startsWith('extra:')) {
+        const [, rule, task, extra] = pick.split(':') as [string, 'try' | 'keep' | 'refuse', string, string];
+        void client.jobs.ruleOnExtra({ task, extra, rule }, { timeoutMs: 0 }).then(
+          (done) => say(done.text, 4000),
+          () => say('that did not go through.', 6000)
+        );
+        return;
+      }
       if (pick.startsWith('helper:')) {
         const hand = watching?.yard().session?.agents.find((one) => one.id === pick.slice(7));
         if (!hand) return;

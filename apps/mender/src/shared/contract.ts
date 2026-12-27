@@ -17,6 +17,7 @@ import { draftingContract } from './drafting';
 import { findingContract } from './finding';
 import { githubContract } from './github';
 import { jiraContract } from './jira';
+import { jobContract } from './job';
 import { projectsContract } from './projects';
 import { promptsContract } from './prompts';
 import { schedulesContract } from './schedules';
@@ -47,6 +48,7 @@ export const menderDomainContracts = {
   github: githubContract,
   host: hostDependenciesContract,
   jira: jiraContract,
+  jobs: jobContract,
   projects: projectsContract,
   prompts: promptsContract,
   pulls: pullRequestsContract,

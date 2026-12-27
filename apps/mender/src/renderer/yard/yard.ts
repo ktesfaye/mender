@@ -19,6 +19,7 @@
  */
 
 import { swallowed } from '../watch/caught';
+import type { Job } from '@shared/job';
 import type { Drew } from '@shared/building';
 import { sessionLine } from '@shared/five-hours';
 import type { Offer } from '../board/offer';
@@ -3533,6 +3534,7 @@ function rightEmpty(yard: Yard | undefined): boolean {
     (hidden('now') || !session.story?.goal) &&
     (hidden('made') || !session.made?.length) &&
     (hidden('building') || !session.building) &&
+    (hidden('now') || !session.job) &&
     (hidden('did') ||
       (!session.story?.chapters.length && !session.agents?.some((one) => one.where === 'out')))
   );
@@ -3565,7 +3567,8 @@ function made(
    * in it is not drawn at all, and the column's own rule goes with them,
    * because a line down an empty third of the screen is the same lie in
    * thinner form. */
-  if (!goal && !output.length && !chapters.length && !out && !building) return;
+  const job = hidden('now') ? undefined : session?.job;
+  if (!goal && !output.length && !chapters.length && !out && !building && !job) return;
 
   root.appendChild(
     stays(
@@ -3616,6 +3619,7 @@ function made(
 
   const parts: HTMLElement[] = [];
   if (goal && story) parts.push(keyed(after(goal, story.state), 'story:goal'));
+  if (job) for (const part of jobbed(job, does)) parts.push(part);
   if (output.length) parts.push(keyed(carted(at.wide, output, does), 'story:made'));
   if (chapters.length && session) parts.push(keyed(went(session, chapters, does), 'story:went'));
   if (ends.length) parts.push(keyed(loose(ends), 'story:ends'));
@@ -3625,7 +3629,9 @@ function made(
   });
 
   const top = HEAD.label + head;
-  if (goal) region('now', at, top, top + (parts[0]?.offsetHeight ?? 0));
+  const nowParts = parts.filter((one) => /^story:(goal|job)/.test(one.dataset.key ?? ''));
+  const lastNow = nowParts.at(-1);
+  if (lastNow) region('now', at, top, top + lastNow.offsetTop + lastNow.offsetHeight);
   const madePart = parts.find((one) => one.dataset.key === 'story:made');
   if (madePart)
     region('made', at, top + madePart.offsetTop, top + madePart.offsetTop + madePart.offsetHeight);
@@ -3636,7 +3642,14 @@ function made(
      on; once it has stopped it opens on what it is after, at the top. Either
      way it stays where it was left once somebody has scrolled it. */
   const id = session?.id ?? '';
-  const going = story?.state?.tone === 'going';
+  /* A job keeps the column at its head, where the pieces and the team are:
+     the live end is one session's steps, and a job is more than those. */
+  const going = story?.state?.tone === 'going' && job?.state !== 'going';
+  /* A job that has just begun starts the column again from its head. */
+  if (job && !jobsMet.has(`${job.task}:${job.startedAt}`)) {
+    jobsMet.add(`${job.task}:${job.startedAt}`);
+    storyFollowed.set(id, 0);
+  }
   const kept = storyFollowed.get(id);
   const settle = (): void => {
     if (storyFollowed.has(id)) return;
@@ -3833,6 +3846,123 @@ function after(goal: string, state: Story['state']): HTMLElement {
     it.appendChild(where);
   }
   return it;
+}
+
+/** Which jobs the column has already been turned to the head for. */
+const jobsMet = new Set<string>();
+
+const JOB_SAID: Record<Job['state'], { said: string; tone: NonNullable<Story['state']>['tone'] }> = {
+  going: { said: 'going on its own', tone: 'going' },
+  capped: { said: 'hit its cap, wrapping up', tone: 'asking' },
+  paused: { said: 'waiting for you to say carry on', tone: 'stopped' },
+  stalled: { said: 'stopped getting anywhere, waiting for you', tone: 'asking' },
+  done: { said: 'finished', tone: 'done' },
+};
+
+/** Which jobs have had everything the team said opened, across redraws. */
+const openWords = new Set<string>();
+const WORDS_SHOWN = 6;
+
+/**
+ * The job, in up to three parts: its pieces with how much of its cap it has
+ * used, what the team is saying to each other, and the ideas nobody asked for
+ * waiting on a word from him.
+ */
+function jobbed(job: Job, does: Doings): HTMLElement[] {
+  const part = (key: string, heading: string): HTMLElement => {
+    const it = keyed(document.createElement('div'), `story:job:${key}`);
+    it.className = 'story-part';
+    it.appendChild(label(heading, {}));
+    return it;
+  };
+  const line = (cls: string, text: string): HTMLElement => {
+    const it = document.createElement('div');
+    it.className = cls;
+    it.textContent = text;
+    return it;
+  };
+  const out: HTMLElement[] = [];
+
+  const plan = part('plan', 'the job');
+  const how =
+    job.state === 'paused' && job.metered && job.spent >= job.cap
+      ? { said: 'used up what you gave it, waiting for you', tone: 'asking' as const }
+      : JOB_SAID[job.state];
+  plan.appendChild(line(`story-state story-state-${how.tone}`, how.said));
+  const list = document.createElement('div');
+  list.className = 'job-pieces';
+  for (const piece of job.pieces) {
+    if (piece.state === 'dropped') continue;
+    const one = line(`job-piece job-piece-${piece.state}`, piece.title);
+    one.title = [piece.done, piece.found].filter(Boolean).join('\n\n');
+    const back = piece.sentBack === 1 ? 'sent back once' : `sent back ${piece.sentBack} times`;
+    const more = [
+      piece.state === 'checking' ? 'being tried out' : '',
+      piece.state === 'doing' && piece.by ? piece.by : '',
+      piece.sentBack ? back : '',
+    ].filter(Boolean);
+    if (more.length) one.appendChild(line('job-aside', more.join(' · ')));
+    list.appendChild(one);
+  }
+  if (list.childNodes.length) plan.appendChild(list);
+  if (job.metered) {
+    const share = Math.min(1, job.spent / job.cap);
+    plan.appendChild(
+      line('job-cap-said', `used ${Math.round(share * 100)}% of what you gave it`)
+    );
+    const cells = document.createElement('div');
+    cells.className = 'job-cap';
+    for (let i = 0; i < 24; i += 1) {
+      const cell = document.createElement('i');
+      if (i < Math.round(share * 24)) cell.className = share >= 0.85 ? 'on hot' : 'on';
+      cells.appendChild(cell);
+    }
+    plan.appendChild(cells);
+  }
+  out.push(plan);
+
+  const offered = job.extras.filter((one) => one.state === 'offered');
+  if (offered.length) {
+    const extras = part('extras', 'extras, not in there yet');
+    for (const one of offered) {
+      const it = document.createElement('div');
+      it.className = 'job-extra';
+      it.append(line('job-extra-title', one.title), line('job-extra-about', one.about));
+      const ways = document.createElement('div');
+      ways.className = 'job-extra-ways';
+      for (const [said, rule] of [
+        ['try it', 'try'],
+        ['keep it', 'keep'],
+        ['not for me', 'refuse'],
+      ] as const)
+        ways.appendChild(pressing(said, () => does.press(`extra:${rule}:${job.task}:${one.id}`)));
+      it.appendChild(ways);
+      extras.appendChild(it);
+    }
+    out.push(extras);
+  }
+
+  if (job.words.length) {
+    const talk = part('words', "what they're saying");
+    const all = openWords.has(job.task);
+    for (const word of all ? job.words : job.words.slice(-WORDS_SHOWN)) {
+      const it = document.createElement('div');
+      it.className = 'job-word';
+      it.append(line('job-word-who', word.who), line('job-word-said', word.text));
+      talk.appendChild(it);
+    }
+    if (job.words.length > WORDS_SHOWN) {
+      const more = pressing(all ? 'show less' : `all ${job.words.length} of them`, () => {
+        if (all) openWords.delete(job.task);
+        else openWords.add(job.task);
+        does.press('job:redraw');
+      });
+      more.style.cssText += ';margin-top:10px;font-size:13px;align-self:flex-start';
+      talk.appendChild(more);
+    }
+    out.push(talk);
+  }
+  return out;
 }
 
 /** Which finished pieces of work have had their steps opened, across redraws. */
@@ -4825,6 +4955,11 @@ function handRow(
   name.style.cssText += ';overflow:hidden;text-overflow:ellipsis;min-width:0';
   name.title = hand.said;
   const named = cell('rest', name, 12);
+  if (hand.model) {
+    const mind = exact(hand.model, 11, hand.model === 'fable' ? '#c9b2ff' : '#8a7c68');
+    mind.style.cssText += ';flex:none';
+    named.appendChild(mind);
+  }
   line.appendChild(named);
 
   const costs = document.createElement('div');

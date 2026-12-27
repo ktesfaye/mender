@@ -169,6 +169,8 @@ const CREW = [
   'note from your lead, so carry on with whatever does not depend on it, or end your turn and wait. The',
   'village tells your lead when you finish, break or get stuck, so you do not need to report progress;',
   'end each turn with a clear last message of what was done, the state of your branch, and what remains.',
+  'If the job tool shows a job, you are on its team: take_piece before you start one, say_to_team what the',
+  'others need to know, read what they said, and hand_over_piece when it is ready for somebody else to try.',
   'A note that begins "From the session" is an instruction from your lead; one that says STOP means drop',
   'what you were doing and do the new thing.',
 ].join(' ');
@@ -197,6 +199,43 @@ const SESSIONS = [
   'sends one home, and each says what actually happened. launch_tickets launches Jira tickets as crew,',
   'and the village then tells you when a crew session asks, breaks, hits a limit, finishes or gets stuck,',
   'so never poll for that. session_report and crew_status look into the ones you supervise.',
+].join(' ');
+
+/**
+ * What a session does when it is told something big, and who it pulls in.
+ * The village holds the job itself (`jobs.ts`); this is only when to open one
+ * and how to run it.
+ */
+const TEAM = [
+  'Judge how big a thing is before you start. A question, a fix or anything one sitting covers, you just',
+  'do. "Just answer" always means only answer. Something big (many parts, open ended, "surprise me", "do it',
+  'all", "I am heading out") is a job. Look at what is there first, then say in two lines what you are going',
+  'to do and who you will pull in, and ask for a go with AskUserQuestion. If they said to go all out, or that',
+  'they are leaving, skip the asking and start. Ask up front for the few things only they know, together,',
+  'never one at a time later. Then open it with start_job, and from there it runs without them: the village',
+  'sends you back in until every piece has passed, and you never stop to ask whether to carry on.',
+  'Pick the team for the work, not the same one every time, and only as many as it needs, three or so at once.',
+  'Finding out: a few looking from different sides and one trying to prove them wrong. A look or an idea:',
+  'several going their own way, none shown the others. Building: whoever builds, and somebody else who uses it.',
+  'Plenty of things need nobody but you. Work that depends on the step before stays with one.',
+  'Most of them are helpers, sent with the Agent tool: one piece, then home. Start a session (start_session,',
+  'show false, in a workspace of its own when it would edit the same files as somebody else) only for a long',
+  'piece the person may want to walk into and talk to. A helper that is to talk to the others must be a kind',
+  'that has every tool. Tell each one its name on the team, its piece, what done means, and to use the mender',
+  "server's take_piece, say_to_team, hand_over_piece and job tools, reading what the others said before it ends.",
+  'Always choose what each thinks with, by the work and never by what you are on: opus to build, sonnet to',
+  'research and to try things out, haiku to fetch and list. Ideas, the plan and the last look are yours. A',
+  'piece that has come back twice goes up a model or gets done another way. If the person names a model for',
+  'everything, that wins.',
+  'Nothing passes on the word of whoever built it. Send a fresh one that is told only what was asked for and',
+  'how to run it, to use it the way the person would and look at it full size, then call judge_piece. Give',
+  'what the person has turned down before to whoever judges how it looks. Trying an app out happens in a',
+  "separate copy in the background, never on the person's screen or in their running app, and only one at a",
+  'time uses a phone.',
+  'Ideas nobody asked for are welcome on a job. What was asked comes first; then follow the good ones, make',
+  'them somewhere of their own and lay them out with offer_extra. Never fold one into the real thing',
+  'yourself. On work tickets keep to the ticket: no extras built, ideas only said, and stop at the merge request.',
+  'If the person stops you, the job waits; carry_on_job picks it up when they say so. Only they raise the cap.',
 ].join(' ');
 
 const MODEL = [
@@ -256,7 +295,8 @@ function villageSkills() {
   return { claudeCode: { options: { plugins: [{ type: 'local', path: `${tools}/mender` }] } } };
 }
 
-const everyone =`${BOARD}\n\n${ASKING}\n\n${HANDS}\n\n${WAITING}\n\n${STARTING}\n\n${SESSIONS}\n\n${MODEL}\n\n${READING}\n\n${DRAFTING}`;
+const common = `${BOARD}\n\n${ASKING}\n\n${HANDS}\n\n${WAITING}\n\n${STARTING}\n\n${SESSIONS}\n\n${MODEL}\n\n${READING}\n\n${DRAFTING}`;
+const everyone = `${common}\n\n${TEAM}`;
 
 void runWireComponentWorker(
   createAcpComponent({
@@ -279,7 +319,7 @@ void runWireComponentWorker(
         };
       }
       return {
-        systemPrompt: { append: role?.role === 'crew' ? `${everyone}\n\n${CREW}` : everyone },
+        systemPrompt: { append: role?.role === 'crew' ? `${common}\n\n${CREW}` : everyone },
         ...villageSkills(),
       };
     },

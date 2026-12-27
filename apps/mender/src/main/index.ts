@@ -19,6 +19,8 @@ import { createChangesController } from './changes-controller';
 import { createClaudeUsage } from './claude-usage';
 import { createCrew } from './crew';
 import { createCrewController } from './crew-controller';
+import { createJobs } from './jobs';
+import { createJobsController } from './jobs-controller';
 import { watchDockFire } from './dock-fire';
 import { createDraftingController } from './drafting';
 import { installDragOut } from './drag';
@@ -107,6 +109,8 @@ export async function main(): Promise<void> {
   );
   const crew = createCrew(agents, tasks, runtimes, rolesFile(doorFile()));
   scope.add(() => crew.dispose());
+  const jobs = createJobs({ scope, agents, tasks, crew, usage: claudeUsage, fiveHours });
+  const midJob = (task: string): boolean => jobs.of(task)?.state === 'going';
   const jira = createJira(() => jiraLaunch);
   const jiraLaunch = createJiraLaunch(jira.hands, tasks, agents);
   // Same reason as `projects.sweeps` just above: the two need each other, so
@@ -120,6 +124,7 @@ export async function main(): Promise<void> {
     tasks,
     appSettings,
     tuiDoing: (task) => tuiSessions.doing(task),
+    midJob,
   });
   watchDockBadge({ scope, agents, moods });
   watchDockFire({ scope, agents, moods });
@@ -132,6 +137,7 @@ export async function main(): Promise<void> {
   const schedules = createSchedules(tasks, agents, projects);
   const door = openSessionDoor(tasks, agents, projects, {
     crew,
+    jobs,
     jira: jira.hands,
     launch: jiraLaunch,
     runtimes,
@@ -149,7 +155,7 @@ export async function main(): Promise<void> {
       agents,
       moods,
       tuiSessions,
-      watchHungry({ scope, agents, tasks, usage: claudeUsage, fiveHours })
+      watchHungry({ scope, agents, tasks, usage: claudeUsage, fiveHours, capped: midJob })
     ),
     appSettings: createAppSettingsController(appSettings, sessionUsage, fiveHours),
     board: createBoardController(createBoard(runtimes)),
@@ -162,6 +168,7 @@ export async function main(): Promise<void> {
       (await tasks.list()).find((one) => one.id === id)
     ),
     jira: jira.controller,
+    jobs: createJobsController(jobs),
     projects: createProjectsController(projects),
     prompts: createPromptsController(),
     schedules: createSchedulesController(schedules, appSettings),
@@ -174,7 +181,7 @@ export async function main(): Promise<void> {
   await app.whenReady();
   installAppMenu();
   const window = await openVillageWindow();
-  watchMissed(window, { scope, agents, tasks, moods });
+  watchMissed(window, { scope, agents, tasks, moods, midJob });
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) void openVillageWindow();

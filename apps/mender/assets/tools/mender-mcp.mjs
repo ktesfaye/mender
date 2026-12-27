@@ -255,8 +255,9 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        what: { type: 'string', description: 'The first thing said to the new session: what it is for, in plain words. Never a `claude ...` command line; there is no model or effort setting here, so say so in words if it matters.' },
+        what: { type: 'string', description: 'The first thing said to the new session: what it is for, in plain words. Never a `claude ...` command line; the model has its own field.' },
         agent: { type: 'string', description: 'Agent id to work in it (e.g. "claude"). Defaults to the person\'s usual one.' },
+        model: { type: 'string', description: 'What it thinks with, in plain words: "opus", "sonnet", "haiku". Pick it for the work, not for what you are on.' },
         isolated: { type: 'boolean', description: 'Give it its own worktree on a branch of its own.' },
         terminal: { type: 'boolean', description: 'Open it as a plain shell and run `what` as its first command, instead of a chat. Only for a real shell command; needs `show` left on.' },
         show: { type: 'boolean', description: 'Walk the person into it. Default true; false keeps them where they are. Set false when you start several, so they are not dragged from one to the next.' },
@@ -267,6 +268,105 @@ const TOOLS = [
       additionalProperties: false,
     },
     run: (a) => knock(a),
+  },
+  {
+    name: 'start_job',
+    description:
+      'Opens a job on this session: something big enough to need a plan, a team or more than one turn. The village then holds the goal, the pieces, what the team says to each other, the extras and the usage cap, and sends you back in whenever you stop with pieces left. Not for small things, and not for a question. Say what each piece being done means in a way somebody who did not build it could check by using it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        goal: { type: 'string', description: 'What the person will have at the end, in a sentence or two, in their terms.' },
+        pieces: {
+          type: 'array',
+          items: { type: 'object', properties: { title: { type: 'string' }, done: { type: 'string', description: 'What somebody using it would see.' } }, required: ['title', 'done'], additionalProperties: false },
+        },
+        cap: { type: 'number', description: 'The most it may use, as a percentage of one five-hour usage window. Only what the person said; left out it is 40.' },
+      },
+      required: ['goal', 'pieces'],
+      additionalProperties: false,
+    },
+    run: (a) => knock(a, '/job-start'),
+  },
+  {
+    name: 'job',
+    description: 'Reads the job you are on: its goal, every piece and where it stands, the extras, the usage against its cap and the last things the team said. Anybody on the team can read it, helpers included.',
+    inputSchema: { type: 'object', properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' } }, additionalProperties: false },
+    run: (a) => knock(a, '/job'),
+  },
+  {
+    name: 'say_to_team',
+    description:
+      'Says something to everybody on the job: what you found that changes things for somebody else, a question, an idea, a disagreement. Whatever the others said since you last looked comes back with it, so say something again (or read the job) before you finish. Not for progress reports.',
+    inputSchema: { type: 'object', properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' }, text: { type: 'string' } }, required: ['who', 'text'], additionalProperties: false },
+    run: (a) => knock(a, '/job-say'),
+  },
+  {
+    name: 'change_pieces',
+    description: 'Adds pieces to the job, or drops ones that turned out not to be worth it.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        add: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, done: { type: 'string' } }, required: ['title', 'done'], additionalProperties: false } },
+        drop: { type: 'array', items: { type: 'string' }, description: 'Piece ids.' },
+      },
+      additionalProperties: false,
+    },
+    run: (a) => knock(a, '/job-pieces'),
+  },
+  {
+    name: 'take_piece',
+    description: 'Takes a piece of the job on, before you start it, so nobody else does it too.',
+    inputSchema: { type: 'object', properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' }, piece: { type: 'string', description: 'Its id.' } }, required: ['who', 'piece'], additionalProperties: false },
+    run: (a) => knock(a, '/job-take'),
+  },
+  {
+    name: 'hand_over_piece',
+    description: 'Says a piece you built is ready for somebody else to try, and how to try it.',
+    inputSchema: { type: 'object', properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' }, piece: { type: 'string' }, what: { type: 'string', description: 'What is there and how to run it.' } }, required: ['who', 'piece', 'what'], additionalProperties: false },
+    run: (a) => knock(a, '/job-hand'),
+  },
+  {
+    name: 'judge_piece',
+    description:
+      'Passes a piece or sends it back, after actually using it the way the person would. Whoever built it cannot pass it. Send it back for being broken, and for being dull or not what was asked.',
+    inputSchema: {
+      type: 'object',
+      properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' }, piece: { type: 'string' }, pass: { type: 'boolean' }, found: { type: 'string', description: 'What you did to try it and what you saw.' } },
+      required: ['who', 'piece', 'pass', 'found'],
+      additionalProperties: false,
+    },
+    run: (a) => knock(a, '/job-judge'),
+  },
+  {
+    name: 'offer_extra',
+    description:
+      "Lays out an idea nobody asked for, already made, for the person to try, keep or turn down. It must be somewhere of its own (a workspace, a separate page or file), never in the real thing: only their keeping it puts it there.",
+    inputSchema: {
+      type: 'object',
+      properties: { who: { type: 'string', description: 'Who you are on the team, in a word or two, the same every time ("map builder", "trying it out"). A helper always gives it.' }, title: { type: 'string' }, about: { type: 'string', description: 'What it is, in one plain sentence.' }, where: { type: 'string', description: 'Where it is and how to see it running.' } },
+      required: ['title', 'about', 'where'],
+      additionalProperties: false,
+    },
+    run: (a) => knock(a, '/job-extra'),
+  },
+  {
+    name: 'finish_job',
+    description: 'Closes the job. Refused while pieces have not passed, unless `short` is set, which is for a job that hit its cap or cannot go further.',
+    inputSchema: { type: 'object', properties: { summary: { type: 'string', description: 'What they have now, how it was checked, what is missing.' }, short: { type: 'boolean' } }, required: ['summary'], additionalProperties: false },
+    run: (a) => knock(a, '/job-finish'),
+  },
+  {
+    name: 'pause_job',
+    description: 'Stops the village sending you back in, when the person wants it to wait.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    run: (a) => knock(a, '/job-pause'),
+  },
+  {
+    name: 'carry_on_job',
+    description: 'Picks a stopped job back up when the person says to, with a new cap if they gave one.',
+    inputSchema: { type: 'object', properties: { cap: { type: 'number', description: 'A new cap as a percentage of one five-hour window, only if the person said so.' } }, additionalProperties: false },
+    run: (a) => knock(a, '/job-resume'),
   },
   {
     name: 'set_model',
@@ -781,7 +881,7 @@ const LEAD_TOOLS = new Set([
   'supervise_session', 'escalate_to_person',
 ]);
 /** What only a lead or a plain session does with a crew. */
-const NOT_CREW = new Set(['crew_status', 'launch_tickets', 'supervise_session', 'escalate_to_person']);
+const NOT_CREW = new Set(['start_job', 'change_pieces', 'finish_job', 'pause_job', 'carry_on_job', 'crew_status', 'launch_tickets', 'supervise_session', 'escalate_to_person']);
 
 const offered = (name) =>
   ROLE === 'lead' ? LEAD_TOOLS.has(name) : ROLE === 'crew' ? !NOT_CREW.has(name) : name !== 'ask_lead';

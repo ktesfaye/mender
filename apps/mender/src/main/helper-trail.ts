@@ -202,6 +202,34 @@ export function tokensOf(session: string | null, call: string | undefined): numb
   return tokens;
 }
 
+/** What a helper is thinking with, as Claude names it, once it has said anything. */
+export function modelOf(session: string | null, call: string | undefined): string | undefined {
+  if (!session || !call) return undefined;
+  const file = files.get(call);
+  if (!file) return undefined;
+  const known = models.get(file);
+  if (known) return known;
+  const size = counted.get(file)?.size;
+  if (!size) return undefined;
+  const span = Math.min(size, 256 * 1024);
+  const buffer = Buffer.alloc(span);
+  let fd: number | undefined;
+  try {
+    fd = openSync(file, 'r');
+    readSync(fd, buffer, 0, span, size - span);
+  } catch (caught) {
+    noteCaught('helper-trail.ts:modelOf', caught);
+    return undefined;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+  const found = [...buffer.toString('utf8').matchAll(/"model":"(claude-[^"]+)"/g)].at(-1)?.[1];
+  if (found) models.set(file, found);
+  return found;
+}
+
+const models = new Map<string, string>();
+
 /** How long a helper that has come back was out, from its own record's first and last write. */
 export function ranOf(session: string | null, call: string | undefined): number | undefined {
   if (!session || !call) return undefined;

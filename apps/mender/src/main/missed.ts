@@ -61,6 +61,8 @@ export interface MissedOptions {
   tasks: Tasks;
   /** The island's real mood map. Defaults to `agents.moods()`. */
   moods?: Cell<Record<string, Mood>>;
+  /** Part of a job still going, so coming to rest is only a pause in it. */
+  midJob?: (task: string) => boolean;
 }
 
 export function watchMissed(window: BrowserWindow, options: MissedOptions): void {
@@ -80,7 +82,10 @@ export function watchMissed(window: BrowserWindow, options: MissedOptions): void
       const rung = attentionsFrom(previous, now);
       previous = now;
       if (!away) return;
-      for (const task of rung) held.set(task, now[task]);
+      for (const task of rung) {
+        if (now[task] === 'resting' && options.midJob?.(task)) continue;
+        held.set(task, now[task]);
+      }
     },
     { scope: options.scope }
   );

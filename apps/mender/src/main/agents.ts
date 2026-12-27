@@ -63,6 +63,7 @@ import {
   helperTrail,
   holdAway,
   isAway,
+  modelOf as helperModel,
   sendAway,
   ranOf,
   tokensOf,
@@ -3808,10 +3809,12 @@ function helpersIn<T extends { errands: Errand[]; deeds: Deed[] }>(
       .map((one) => {
         const tokens = tokensOf(session, one.call);
         const ran = one.running ? undefined : ranOf(session, one.call);
+        const model = helperModel(session, one.call);
         return {
           ...one,
           ...(tokens === undefined ? {} : { tokens }),
           ...(ran === undefined ? {} : { ran }),
+          ...(model ? { model } : {}),
         };
       }),
   };

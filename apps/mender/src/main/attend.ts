@@ -52,6 +52,8 @@ export interface AttendOptions {
   /** A session running as its own terminal has no transcript to read a
       notification's body off; this is where that line comes from instead. */
   tuiDoing?: (task: string) => string;
+  /** Part of a job still going, so coming to rest is only a pause in it. */
+  midJob?: (task: string) => boolean;
 }
 
 /**
@@ -76,7 +78,10 @@ export function watchForAttention(options: AttendOptions): void {
       }
       const rung = attentionsFrom(previous, now);
       previous = now;
-      for (const task of rung) void ring(task, now[task], options);
+      for (const task of rung) {
+        if (now[task] === 'resting' && options.midJob?.(task)) continue;
+        void ring(task, now[task], options);
+      }
     },
     { scope: options.scope }
   );

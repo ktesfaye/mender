@@ -1,4 +1,5 @@
 import type { Pack } from '@shared/agents';
+import type { Job } from '@shared/job';
 import type { FiveHours } from '@shared/five-hours';
 import type { Building } from './building';
 /**
@@ -198,6 +199,8 @@ export interface Session {
   made: Made[];
   /** A page it is building, and every look taken at it as it changed. */
   building?: Building;
+  /** The job it is on, when it took on something big. */
+  job?: Job;
   agents: Hand[];
   /** What you said while it was busy, in the order it will hear it. */
   waiting: Waiting[];
@@ -441,6 +444,8 @@ export interface Hand {
   since?: number;
   /** How long one that is back was out, in milliseconds. */
   ran?: number;
+  /** What they are thinking with, in a word. */
+  model?: string;
   /** Everything they have done out there, read the same way a session's is. */
   steps: Step[];
 }
