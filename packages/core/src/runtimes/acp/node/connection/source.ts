@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { Client, McpCapabilities } from '@agentclientprotocol/sdk';
 import { isErr, toSerializedError } from '@emdash/shared';
-import { createResourceCache, type ResourceCache, type Scope } from '@emdash/shared/concurrency';
+import { createResourceCache, type RetirableResourceCache, type Scope } from '@emdash/shared/concurrency';
 import { describeOpError, startOp, type Logger } from '@emdash/shared/logger';
 import type { Clock } from '@emdash/shared/scheduling';
 import { nativePathIdentityKey } from '#primitives/path/api';
@@ -54,21 +54,24 @@ export interface AcpConnectionKey {
   env?: Record<string, string>;
 }
 
-export type AcpConnectionSource = ResourceCache<AcpConnectionKey, PooledAcpProcess>;
+export type AcpConnectionSource = RetirableResourceCache<AcpConnectionKey, PooledAcpProcess>;
 
 export function createAcpConnectionSource(
   deps: CreateAcpConnectionSourceDeps
 ): AcpConnectionSource {
   let nextGeneration = 0;
+  const latest = new Map<string, number>();
   const source = createResourceCache<AcpConnectionKey, PooledAcpProcess>({
     key: acpConnectionCacheKey,
     clock: deps.clock,
     idleTtlMs: deps.idleTtlMs,
-    create: (key, scope) =>
-      provisionAcpConnection(
+    create: (key, scope) => {
+      const mine = ++nextGeneration;
+      latest.set(acpConnectionCacheKey(key), mine);
+      return provisionAcpConnection(
         deps,
         key,
-        ++nextGeneration,
+        mine,
         scope,
         (routeKey, generation, exitCode) => {
           deps.logger.warn('acp connection closed; invalidating', {
@@ -77,15 +80,19 @@ export function createAcpConnectionSource(
             exitCode: exitCode ?? undefined,
             count: generation,
           });
-          void source.invalidate(key).catch((error: unknown) => {
-            deps.logger.warn('AcpConnectionSource: failed to invalidate closed connection', {
-              op: 'acp.provision',
-              ...describeOpError(error),
+          // A retired connection closing says nothing about the one that took its place.
+          if (latest.get(acpConnectionCacheKey(key)) === generation) {
+            void source.invalidate(key).catch((error: unknown) => {
+              deps.logger.warn('AcpConnectionSource: failed to invalidate closed connection', {
+                op: 'acp.provision',
+                ...describeOpError(error),
+              });
             });
-          });
+          }
           deps.onClosed(routeKey, generation, exitCode);
         }
-      ),
+      );
+    },
     onError: (error, keyId) => {
       deps.logger.warn('AcpConnectionSource: provisioning failed', {
         key: keyId,

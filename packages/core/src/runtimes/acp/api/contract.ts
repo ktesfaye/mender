@@ -5,6 +5,7 @@ import {
   liveLog,
   liveModel,
   liveState,
+  procedure,
   uploadFile,
 } from '@emdash/wire/rpc';
 import { z } from 'zod';
@@ -52,6 +53,7 @@ import {
   purgeConversationDataCommandSchema,
   resolvePermissionCommandSchema,
   resolveElicitationCommandSchema,
+  retireConnectionsCommandSchema,
   sendPromptCommandSchema,
   sendPromptResponseSchema,
   setOptionCommandSchema,
@@ -88,6 +90,12 @@ export const acpApiContract = defineContract({
     input: terminateCommandSchema,
     error: acpTerminateErrorSchema,
   }),
+  /**
+   * Lets go of every running process of a provider, so the next launch starts a
+   * fresh one. For a sign-in that changed under them: they read it only once.
+   * Sessions already on one keep it until they are terminated.
+   */
+  retireConnections: procedure({ input: retireConnectionsCommandSchema, output: z.void() }),
   sendPrompt: fallible({
     input: sendPromptCommandSchema,
     data: sendPromptResponseSchema,

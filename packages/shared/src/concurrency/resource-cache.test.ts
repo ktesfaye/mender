@@ -25,6 +25,33 @@ describe('createResourceCache', () => {
     expect(cleanup).toHaveBeenCalledTimes(1);
   });
 
+  it('retires a held resource without taking it from its holder', async () => {
+    const cleanup = vi.fn();
+    let made = 0;
+    const cache = createResourceCache({
+      key: (key: string) => key,
+      idleTtlMs: 1000,
+      clock: createManualClock(0),
+      create: async (_key: string, scope: Scope) => {
+        const mine = ++made;
+        scope.add(() => cleanup(mine));
+        return mine;
+      },
+    });
+
+    const held = cache.acquire('same');
+    await held.ready();
+    await cache.retire(() => true);
+    const next = cache.acquire('same');
+
+    expect(await next.ready()).toBe(2);
+    expect(cleanup).not.toHaveBeenCalled();
+    await held.release();
+    expect(cleanup.mock.calls).toEqual([[1]]);
+    expect(cache.peek('same')).toBe(2);
+    await cache.dispose();
+  });
+
   it('cancels in-flight creation when its final lease is released', async () => {
     const started = deferred<void>();
     const stopped = deferred<void>();

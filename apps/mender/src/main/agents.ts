@@ -1398,8 +1398,29 @@ export function createAgents(
    * and one cut off halfway would start the whole job over. A word only the
    * agent reads is enough, and nothing new goes up on the gatepost.
    */
-  const goAgain = (task: string): Promise<Told> =>
-    doTell(task, '', undefined, houseOf(task).cutShort() ? CARRY_ON_ASIDE : REDO_ASIDE);
+  const goAgain = async (task: string): Promise<Told> => {
+    const house = houseOf(task);
+    if (house.signedOut()) return await backIn(task);
+    return await doTell(task, '', undefined, house.cutShort() ? CARRY_ON_ASIDE : REDO_ASIDE);
+  };
+
+  /**
+   * Starts a session over on a sign-in that has just changed. An agent reads it
+   * once, as its process starts, and the runtime keeps a process a while after
+   * its last session goes, so both the session and the process have to go or it
+   * comes straight back to the one still signed out.
+   */
+  const backIn = async (task: string): Promise<Told> => {
+    await loaded;
+    const conversation = lodgers[task];
+    const provider = conversation ? records[conversation]?.provider : undefined;
+    const house = houseOf(task);
+    const said = house.everSaid();
+    const again = house.cutShort() ? CARRY_ON_ASIDE : REDO_ASIDE;
+    await rest(task);
+    if (provider) await runtimes.acp.retireConnections({ providerId: provider });
+    return said ? await doTell(task, '', undefined, again) : await wake(task);
+  };
 
   /**
    * `doTell` without a prompt to send: creates the conversation if none
@@ -1767,12 +1788,7 @@ export function createAgents(
       log.info('agents: signed in', { area: 'agents', task, provider, wrong });
       if (wrong === 'again') return { success: true, data: {} };
       if (wrong) return refusal(wrong.because);
-      const house = houseOf(task);
-      const said = house.everSaid();
-      const again = house.cutShort() ? CARRY_ON_ASIDE : REDO_ASIDE;
-      /* The one running still holds the sign-in that ran out. */
-      await rest(task);
-      const told = said ? await doTell(task, '', undefined, again) : await wake(task);
+      const told = await backIn(task);
       return told.success ? { success: true, data: {} } : told;
     },
 
@@ -2498,6 +2514,11 @@ class House {
 
   failing(): boolean {
     return !!this.standing();
+  }
+
+  /** Whether what it stopped on is wanting a sign-in. */
+  signedOut(): boolean {
+    return this.standing()?.category === 'access';
   }
 
   /**

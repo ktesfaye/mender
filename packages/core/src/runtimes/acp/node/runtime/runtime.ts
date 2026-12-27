@@ -91,6 +91,10 @@ export class AcpRuntime {
     return this.manager.kill(conversationId);
   }
 
+  retireConnections(providerId: string): Promise<void> {
+    return this.connections.retire((key) => key.providerId === providerId);
+  }
+
   reconcile(): Promise<void> {
     return this.manager.reconcile();
   }

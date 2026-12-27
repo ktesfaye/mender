@@ -40,6 +40,9 @@ export function createAcpProcedures(runtime: AcpRuntime) {
     terminate(input: { conversationId: string }): Promise<Result<void, AcpTerminateError>> {
       return runtime.terminateSession(input.conversationId);
     },
+    retireConnections(input: { providerId: string }): Promise<void> {
+      return runtime.retireConnections(input.providerId);
+    },
     sendPrompt(input: {
       conversationId: string;
       promptId: string;

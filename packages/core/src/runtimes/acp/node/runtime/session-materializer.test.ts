@@ -216,6 +216,7 @@ function materializerHarness(
     acquire: vi.fn(() => ({ ready: async () => connection, release })),
     peek: () => connection,
     invalidate: async () => {},
+    retire: async () => {},
     dispose: async () => {},
   };
   const scope = createScope({ label: 'session-materializer-test' });

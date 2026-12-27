@@ -24,6 +24,7 @@ export type AcpStartInputWire = z.infer<typeof acpStartInputSchema>;
 export const sendPromptResponseSchema = z.object({ queued: z.boolean() });
 
 export const terminateCommandSchema = z.object({ conversationId: z.string() });
+export const retireConnectionsCommandSchema = z.object({ providerId: z.string() });
 export const promptPlacementSchema = z.enum(['auto', 'queue']);
 export type PromptPlacement = z.infer<typeof promptPlacementSchema>;
 export const sendPromptCommandSchema = z.object({

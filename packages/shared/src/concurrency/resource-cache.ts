@@ -10,6 +10,16 @@ export interface ResourceCache<K, T> {
   dispose(): Promise<void>;
 }
 
+export interface RetirableResourceCache<K, T> extends ResourceCache<K, T> {
+  /**
+   * Stops handing out what is cached for every matching key. The next acquire
+   * creates afresh; whoever already holds a lease keeps it, and the retired
+   * resource is disposed once the last of them lets go. One still being
+   * created is left alone.
+   */
+  retire(matches: (key: K) => boolean): Promise<void>;
+}
+
 export type CreateResourceCacheOptions<K, T> = {
   key: (key: K) => string;
   scope?: Scope;
@@ -26,6 +36,7 @@ type Entry<K, T> = {
   keyId: string;
   scope: Scope;
   refCount: number;
+  retired: boolean;
   hasValue: boolean;
   value: T | undefined;
   createPromise: Promise<T> | undefined;
@@ -35,7 +46,7 @@ type Entry<K, T> = {
 
 export function createResourceCache<K, T>(
   options: CreateResourceCacheOptions<K, T>
-): ResourceCache<K, T> {
+): RetirableResourceCache<K, T> {
   const clock = options.clock ?? systemClock;
   const cacheScope = options.scope
     ? options.scope.child(options.label ?? 'resource-cache')
@@ -60,6 +71,16 @@ export function createResourceCache<K, T>(
       const entry = entries.get(options.key(key));
       if (!entry) return;
       await disposeEntry(entry);
+    },
+    async retire(matches): Promise<void> {
+      const going = [...entries.values()].filter((entry) => entry.hasValue && matches(entry.key));
+      await Promise.all(
+        going.map((entry) => {
+          entry.retired = true;
+          entries.delete(entry.keyId);
+          return entry.refCount === 0 ? disposeEntry(entry) : undefined;
+        })
+      );
     },
     async dispose(): Promise<void> {
       if (disposePromise) return disposePromise;
@@ -119,6 +140,7 @@ export function createResourceCache<K, T>(
       keyId,
       scope: cacheScope.child(entryScopeLabel(keyId)),
       refCount: 0,
+      retired: false,
       hasValue: false,
       value: undefined,
       createPromise: undefined,
@@ -174,13 +196,13 @@ export function createResourceCache<K, T>(
   }
 
   function releaseEntry(entry: Entry<K, T>): Promise<void> {
-    if (entries.get(entry.keyId) !== entry) return Promise.resolve();
+    if (!entry.retired && entries.get(entry.keyId) !== entry) return Promise.resolve();
     if (entry.refCount > 0) entry.refCount -= 1;
     if (entry.refCount > 0) return Promise.resolve();
     if (entry.createPromise && !entry.hasValue) {
       return options.cancelPendingOnRelease ? disposeEntry(entry) : Promise.resolve();
     }
-    return scheduleDispose(entry);
+    return entry.retired ? disposeEntry(entry) : scheduleDispose(entry);
   }
 
   function scheduleDispose(entry: Entry<K, T>): Promise<void> {

@@ -146,6 +146,18 @@ describe('AcpRuntime session manager', () => {
     if (!result.success) expect(result.error.type).toBe('auth_required');
   });
 
+  it('starts a fresh process after one that wanted signing in', async () => {
+    const h = makeAcpHarness();
+    const rt = new AcpRuntime(h.deps);
+    h.agent.newSession.mockRejectedValueOnce({ code: -32000, message: 'Authentication required' });
+
+    await rt.launchSession(makeStartInput({ conversationId: 'conv' }));
+    const again = await rt.launchSession(makeStartInput({ conversationId: 'conv' }));
+
+    expect(again.success).toBe(true);
+    expect(h.children).toHaveLength(2);
+  });
+
   it('shares one process for conversations with the same provider and cwd', async () => {
     const clock = createManualClock(0);
     const h = makeAcpHarness({ clock, lifecycle: { connectionIdleTtlMs: 500 } });

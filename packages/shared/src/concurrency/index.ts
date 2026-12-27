@@ -45,6 +45,7 @@ export {
   createResourceCache,
   type CreateResourceCacheOptions,
   type ResourceCache,
+  type RetirableResourceCache,
 } from './resource-cache';
 export {
   createScope,

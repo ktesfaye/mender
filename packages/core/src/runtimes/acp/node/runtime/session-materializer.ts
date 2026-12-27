@@ -11,6 +11,7 @@ import type {
 } from '#runtimes/acp/api';
 import { acpErr } from '#runtimes/acp/api';
 import {
+  acpConnectionCacheKey,
   isAcpConnectionError,
   type AcpConnectionEntry,
   type AcpConnectionKey,
@@ -238,7 +239,14 @@ export class SessionMaterializer {
       record.resumeOutcome = resumeOutcome;
       return { success: true, data: { record, initialQueueConsumed: true } };
     } catch (error) {
-      if (isAuthRequiredError(error)) return acpErr.authRequired(toSerializedError(error));
+      if (isAuthRequiredError(error)) {
+        /* An agent reads its sign-in once, as it starts, so this process stays
+           signed out whatever happens next. Nobody is to be handed it again. */
+        await this.connections.retire(
+          (key) => acpConnectionCacheKey(key) === acpConnectionCacheKey(connectionKey)
+        );
+        return acpErr.authRequired(toSerializedError(error));
+      }
       return acpErr.initializeFailed(toSerializedError(error));
     }
   }
