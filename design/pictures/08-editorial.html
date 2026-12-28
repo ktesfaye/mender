@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.hero { display:flex; gap: 36px; align-items:center; margin: 10px 0 34px; max-width: 980px; }
+.hero img { width: 170px; flex:none; box-shadow: 0 18px 36px rgba(0,0,0,.65), 0 0 0 1px rgba(244,227,192,.10); border-radius:2px; }
+.hero .k { font-family: Jos; font-size: 11px; letter-spacing: .3em; color: #e08a2e; margin-bottom: 8px; }
+.hero a { font-size: 26px; display:block; margin-bottom: 8px; }
+.rest { display:grid; grid-template-columns: repeat(3, 1fr); gap: 34px; max-width: 1060px; border-top: 1px solid rgba(244,227,192,.08); padding-top: 26px; }
+.r { display:flex; gap: 16px; align-items:flex-start; }
+.r img { width: 60px; flex:none; box-shadow: 0 6px 14px rgba(0,0,0,.55), 0 0 0 1px rgba(244,227,192,.10); border-radius:2px; }
+.r p { margin:0; font-size: 15px; line-height:1.55; color: rgba(244,227,192,.8); }
+.r a { display:block; font-size: 17px; margin-bottom: 4px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div id="h"></div><div class="rest" id="b"></div></div></div>
+<script src="text.js"></script><script>
+intro.textContent = INTRO;
+const [f, ...r] = BOOKS;
+h.innerHTML = `<div class="hero"><img src="covers/${f[0]}.jpg"><div><div class="k">THE ONE I'D PUSH</div><a>${f[1]}</a><p style="margin:0">by ${f[2]} ${f[3]}</p></div></div>`;
+b.innerHTML = r.map(([c,t,a,s]) => `<div class="r"><img src="covers/${c}.jpg"><p><a>${t}</a>${a} ${s}</p></div>`).join('');
+</script>

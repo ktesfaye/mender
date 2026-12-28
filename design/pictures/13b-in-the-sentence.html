@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.list { display:flex; flex-direction:column; gap: 12px; max-width: 1080px; }
+.list p { margin:0; }
+.chip { display:inline-block; height: 26px; width: auto; vertical-align: -7px; margin: 0 6px 0 0; border-radius: 2px; box-shadow: 0 0 0 1px rgba(244,227,192,.2); }
+.open { display:flex; gap: 26px; align-items:flex-start; margin: 4px 0 8px; padding-left: 0; }
+.open img { width: 170px; box-shadow: 0 18px 40px rgba(0,0,0,.7), 0 0 0 1px #f0c45a; border-radius: 2px; }
+.open .more { padding-top: 6px; max-width: 600px; }
+.open .meta { font-family: Jos; font-size: 12px; letter-spacing: .25em; color: rgba(244,227,192,.5); margin-bottom: 10px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="list" id="b"></div></div></div>
+<script src="text8.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => i==1
+ ? `<div class="open"><img src="covers/${c}.jpg"><div class="more"><p><a>${t}</a> by ${a} ${s}</p></div></div>`
+ : `<p><img class="chip" src="covers/${c}.jpg"><a>${t}</a> by ${a} ${s}</p>`).join('');
+</script>

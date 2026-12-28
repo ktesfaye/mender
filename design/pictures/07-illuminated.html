@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.books { max-width: 880px; margin-top: 8px; }
+.book { margin: 0 0 30px; overflow: hidden; }
+.book img { float: left; width: 64px; margin: 6px 22px 6px 0; box-shadow: 0 6px 14px rgba(0,0,0,.55), 0 0 0 1px rgba(244,227,192,.10); border-radius:2px; shape-outside: margin-box; }
+.book p { margin:0; }
+.book a { font-size: 21px; display:block; margin-bottom: 4px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="books" id="b"></div></div></div>
+<script src="text.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s]) => `<div class="book"><img src="covers/${c}.jpg"><p><a>${t}</a>by ${a} ${s}</p></div>`).join('');
+</script>

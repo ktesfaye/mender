@@ -1,0 +1,65 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.grid { display:grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 210px; gap: 12px; margin-top: 20px; max-width: 1120px; grid-auto-flow: dense; }
+.grid { perspective: 1400px; }
+.tile { position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 14px 30px rgba(0,0,0,.6); transform-style: preserve-3d; will-change: transform; }
+.tile canvas { position:absolute; inset:0; width:100%; height:100%; image-rendering: pixelated; }
+.tile .glare { position:absolute; inset:0; pointer-events:none; mix-blend-mode: screen; }
+.tile .over { transform: translateZ(30px); }
+.tile img { width:100%; height:100%; object-fit: cover; opacity: 0; }
+.tile.big { grid-column: span 2; grid-row: span 2; }
+.tile.wide { grid-column: span 2; }
+.tile.full { grid-column: span 4; }
+.books .tile .over { padding: 70px 14px 12px; background: linear-gradient(transparent, rgba(8,5,3,.82) 38%, rgba(8,5,3,.96)); }
+.tile .over { position:absolute; left:0; right:0; bottom:0; padding: 40px 16px 14px; background: linear-gradient(transparent, rgba(10,7,4,.92)); }
+.tile .t { font-size: 17px; color: #f0c45a; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+.tile .s { font-size: 13.5px; line-height: 1.45; color: rgba(244,227,192,.88); margin-top: 4px; }
+.tile.big .t { font-size: 22px; }
+.tile.big .s { font-size: 15px; }
+.books .tile img { object-position: center 20%; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="grid" id="b"></div></div></div>
+<script src="text8.js"></script><script src="sets.js"></script><script src="fx.js"></script><script>
+intro.textContent = SET.intro;
+if (SET.items[0].tall) b.classList.add('books');
+const shape = SET.items[0].tall ? ['','','','','','','',''] : ['big','wide','','','full'];
+b.innerHTML = SET.items.map((x,i) => `<div class="tile ${shape[i]||''}"><img src="${x.img}"><canvas></canvas><div class="glare"></div><div class="over"><div class="t">${x.t}</div><div class="s">${x.s}</div></div></div>`).join('');
+if (SET.items[0].tall) { b.style.gridTemplateColumns='repeat(4, 1fr)'; b.style.gridAutoRows='380px'; }
+
+const tiles = [...b.children];
+const STEPS = [64, 40, 28, 20, 14, 10, 7, 5, 3, 2, 1];
+const state = tiles.map(() => ({ step: -1 }));
+function paint(tile, img, block, k) {
+  const c = tile.querySelector('canvas'), r = tile.getBoundingClientRect();
+  const W = Math.round(c.offsetWidth), H = Math.round(c.offsetHeight);
+  if (c.width !== W) { c.width = W; c.height = H; }
+  const g = c.getContext('2d');
+  const s = Math.max(W / img.naturalWidth, H / img.naturalHeight), sw = W / s, sh = H / s;
+  const sx = (img.naturalWidth - sw) / 2, sy = (img.naturalHeight - sh) * (tile.closest('.books') ? .2 : .5);
+  if (block <= 1) { g.imageSmoothingEnabled = true; g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H); return; }
+  const w = Math.max(1, Math.ceil(W / block)), h = Math.max(1, Math.ceil(H / block));
+  const o = paint.o || (paint.o = document.createElement('canvas')); o.width = w; o.height = h;
+  const og = o.getContext('2d'); og.imageSmoothingEnabled = true; og.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  g.imageSmoothingEnabled = false; g.clearRect(0,0,W,H); g.drawImage(o, 0, 0, w, h, 0, 0, w*block, h*block);
+}
+const HOV = SET.items[0].tall ? 5 : 2;
+function render(t) {
+  tiles.forEach((tile, i) => {
+    const st = .3 + i * .28, f = seg(t, st, st + 1.1);
+    const idx = Math.min(STEPS.length - 1, Math.floor(f * STEPS.length));
+    if (state[i].step !== idx) { state[i].step = idx; paint(tile, tile.querySelector('img'), STEPS[idx]); }
+    tile.querySelector('canvas').style.opacity = f > 0 ? 1 : 0;
+    const ov = tile.querySelector('.over'); const a = seg(t, st + .9, st + 1.5); ov.style.opacity = a; ov.style.transform = `translateZ(30px) translateY(${(1-a)*14}px)`;
+    const h = i === HOV ? clamp(Math.min(seg(t, 5.4, 5.9), 1 - seg(t, 8.6, 9.1))) : 0;
+    const px = Math.sin((t - 5.4) * 1.4), py = Math.cos((t - 5.4) * 1.1);
+    tile.style.transform = `translateZ(${h*90}px) scale(${1+h*.05}) rotateY(${h*px*12}deg) rotateX(${-h*py*9}deg)`;
+    tile.style.zIndex = h > 0 ? 5 : 1;
+    tile.style.boxShadow = `0 ${14+h*30}px ${30+h*40}px rgba(0,0,0,${.6+h*.2})${h>0?`, 0 0 0 ${h*1.5}px rgba(240,196,90,${h*.8})`:''}`;
+    tile.querySelector('.glare').style.background = `radial-gradient(circle at ${50+px*40}% ${40-py*30}%, rgba(255,235,200,${.32*h}), transparent 55%)`;
+    const dim = tiles.some((_, j) => j === HOV) ? clamp(Math.min(seg(t, 5.4, 5.9), 1 - seg(t, 8.6, 9.1))) : 0;
+    tile.style.filter = i !== HOV ? `brightness(${1 - .35*dim})` : '';
+  });
+}
+run(render, 10);
+</script>

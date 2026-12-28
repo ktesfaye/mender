@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.spread { display:grid; grid-template-columns: repeat(4, 1fr); gap: 40px; margin-top: 22px; }
+.stand { height: 236px; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; }
+.it img { height:230px; width:auto; box-shadow: 0 14px 28px rgba(0,0,0,.6), 0 0 0 1px rgba(244,227,192,.10); border-radius:2px; }
+.it .t { margin-top:18px; font-size:17px; line-height:1.3; }
+.it .by { display:block; margin:3px 0 10px; font-size:13px; color: rgba(244,227,192,.5); }
+.it .s { font-size:15px; line-height:1.55; color: rgba(244,227,192,.78); }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="spread" id="b"></div></div></div>
+<script src="text.js"></script><script>
+intro.textContent = INTRO;
+const cap = s => s.replace(/^(is |follows |starts )/, m => m).replace(/^./, x => x.toUpperCase());
+b.innerHTML = BOOKS.map(([c,t,a,s]) => `<div class="it"><div class="stand"><img src="covers/${c}.jpg"></div><div class="t"><a>${t}</a><span class="by">${a}</span></div><div class="s">${s.replace(/^is the one/, 'The one').replace(/^is about/, 'About').replace(/^follows/, 'Follows').replace(/^starts/, 'Starts')}</div></div>`).join('');
+</script>

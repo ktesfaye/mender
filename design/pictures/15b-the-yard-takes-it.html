@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.back { position:absolute; left: 352px; top: 140px; width: 1180px; bottom: 120px; background: url(covers/pir.jpg) center 30% / cover; filter: blur(60px) saturate(1.2) brightness(.7); opacity: .8; -webkit-mask: radial-gradient(ellipse 60% 60% at 30% 55%, #000 30%, transparent 80%); }
+.list { display:flex; flex-direction:column; gap: 10px; max-width: 760px; margin-left: 260px; }
+.list p { margin:0; }
+.list p.on a { text-shadow: 0 0 14px rgba(240,196,90,.45); }
+.held { position:absolute; left: 0; top: 300px; width: 200px; transform: rotate(-2deg); box-shadow: 0 30px 60px rgba(0,0,0,.8), 0 0 0 1px rgba(244,227,192,.14); border-radius: 3px; }
+.peek { display:inline-block; vertical-align:-4px; width: 14px; height: 20px; object-fit: cover; border-radius:1px; margin-right:10px; box-shadow: 0 0 0 1px rgba(244,227,192,.18); }
+</style>
+<div class="win"><div class="wipe"></div><div class="back"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="list" id="b"></div><img class="held" src="covers/pir.jpg"></div></div>
+<script src="text8.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p class="${i==5?'on':''}"><img class="peek" src="covers/${c}.jpg"><a>${t}</a> by ${a} ${s}</p>`).join('');
+</script>

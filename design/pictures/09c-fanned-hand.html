@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.hand { position: relative; height: 270px; margin: 10px 0 34px 120px; }
+.hand img { position:absolute; bottom: 0; width: 140px; transform-origin: 50% 160%; box-shadow: 0 14px 30px rgba(0,0,0,.7), 0 0 0 1px rgba(244,227,192,.12); border-radius:3px; }
+.hand .n { position:absolute; bottom: -2px; font-family: Pix; font-size: 10px; color: #f0c45a; }
+.books { display:flex; flex-direction:column; gap: 16px; max-width: 900px; }
+.books p { margin:0; display:flex; gap: 14px; }
+.books .num { flex:none; font-family: Pix; font-size: 10px; color: #120d08; background: #e9b84f; width: 18px; height: 18px; display:grid; place-items:center; margin-top: 5px; border-radius: 2px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="hand" id="h"></div><div class="books" id="b"></div></div></div>
+<script src="text.js"></script><script>
+intro.textContent = INTRO;
+h.innerHTML = BOOKS.map(([c],i) => `<img src="covers/${c}.jpg" style="left:${i*96}px; transform: rotate(${(i-1.5)*6}deg) translateY(${Math.abs(i-1.5)*8}px); z-index:${i}">`).join('');
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p><span class="num">${i+1}</span><span><a>${t}</a> by ${a} ${s}</span></p>`).join('');
+</script>

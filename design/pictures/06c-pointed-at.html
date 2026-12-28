@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.books { display:flex; flex-direction:column; gap:18px; margin-top:6px; max-width: 860px; }
+.books p { margin:0; }
+.peek { display:inline-block; vertical-align:-4px; width: 14px; height: 20px; object-fit: cover; border-radius:1px; margin-right:10px; box-shadow: 0 0 0 1px rgba(244,227,192,.18); }
+.on a { text-shadow: 0 0 12px rgba(240,196,90,.45); }
+.on .peek { box-shadow: 0 0 0 1px #f0c45a; }
+.held { position:absolute; left: 910px; top: 150px; width: 190px; transform: rotate(-1.5deg); z-index:2;
+  box-shadow: 0 24px 50px rgba(0,0,0,.8), 0 0 0 1px rgba(244,227,192,.14); border-radius:2px; }
+.glow { position:absolute; left: 850px; top: 110px; width: 310px; height: 380px; background: radial-gradient(ellipse at center, rgba(255,190,90,.10), transparent 65%); }
+.strip { display:flex; gap:10px; margin-top: 26px; }
+.strip img { height: 86px; opacity:.85; box-shadow: 0 6px 14px rgba(0,0,0,.5), 0 0 0 1px rgba(244,227,192,.10); }
+.strip img.on { opacity:1; box-shadow: 0 6px 14px rgba(0,0,0,.5), 0 0 0 1px #f0c45a; transform: translateY(-4px); }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="books" id="b"></div><div class="strip" id="s"></div>
+<div class="glow"></div><img class="held" src="covers/asr.jpg"></div></div>
+<script src="text.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p class="${i==1?'on':''}"><img class="peek" src="covers/${c}.jpg"><a>${t}</a> by ${a} ${s}</p>`).join('');
+s.innerHTML = BOOKS.map(([c],i) => `<img class="${i==1?'on':''}" src="covers/${c}.jpg">`).join('');
+</script>

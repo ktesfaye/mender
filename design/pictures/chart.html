@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff;font-family:-apple-system,Helvetica,sans-serif">
+<svg id="c" width="900" height="420" viewBox="0 0 900 420">
+<text x="60" y="34" font-size="18" fill="#222">Time to open a session, last week</text>
+<g stroke="#e5e5e5"><line x1="60" x2="870" y1="360" y2="360"/><line x1="60" x2="870" y1="280" y2="280"/><line x1="60" x2="870" y1="200" y2="200"/><line x1="60" x2="870" y1="120" y2="120"/></g>
+<g font-size="13" fill="#666"><text x="40" y="364">0</text><text x="40" y="284">1</text><text x="40" y="204">2</text><text x="40" y="124">3</text>
+<text x="14" y="240" transform="rotate(-90 14 240)">seconds</text></g>
+<g font-size="13" fill="#666" id="xl"></g>
+<polyline id="b" fill="none" stroke="#c0392b" stroke-width="3"/><polyline id="a" fill="none" stroke="#2471a3" stroke-width="3"/>
+<g id="dots"></g>
+<g font-size="14"><rect x="700" y="52" width="14" height="4" fill="#c0392b"/><text x="720" y="58" fill="#333">before</text><rect x="790" y="52" width="14" height="4" fill="#2471a3"/><text x="810" y="58" fill="#333">after</text></g>
+</svg>
+<script>
+const d=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],B=[2.9,3.1,3.0,3.3,3.2,2.8,3.0],A=[1.2,1.1,1.3,1.2,1.1,1.0,1.2];
+const X=i=>100+i*125,Y=v=>360-v*80;
+b.setAttribute('points',B.map((v,i)=>X(i)+','+Y(v)).join(' '));a.setAttribute('points',A.map((v,i)=>X(i)+','+Y(v)).join(' '));
+xl.innerHTML=d.map((x,i)=>`<text x="${X(i)-12}" y="384">${x}</text>`).join('');
+dots.innerHTML=[...B.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="#c0392b"/>`),...A.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="#2471a3"/>`)].join('');
+</script>

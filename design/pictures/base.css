@@ -1,0 +1,17 @@
+@font-face { font-family: Said; src: url(grunell-400-normal.otf); size-adjust: 96%; }
+@font-face { font-family: Jos; src: url(josefin-sans-600-normal.woff2); }
+@font-face { font-family: Cour; src: url(courier-prime-400-normal.woff2); }
+@font-face { font-family: Pix; src: url(silkscreen-400-normal.woff2); }
+@font-face { font-family: Corm; font-style: italic; src: url(cormorant-garamond-500-italic.woff2); }
+html, body { margin: 0; background: #120d08; }
+.win { position: relative; width: 1800px; height: 1048px; background: url(bg.png) 0 0 / 1800px auto no-repeat; overflow: hidden; border-radius: 10px; }
+/* blank out the old middle column's contents */
+.wipe { position: absolute; left: 352px; top: 182px; width: 1150px; height: 160px; background: url(bg.png) -352px -330px / 1800px auto no-repeat; }
+.col { position: absolute; left: 370px; top: 186px; width: 1130px; bottom: 150px; overflow: hidden;
+  font-family: Said; font-size: 17px; line-height: 1.6; letter-spacing: .08em; word-spacing: .12em; color: rgba(244,227,192,.86); }
+.col p { margin: 0 0 18px; }
+a, .g { color: #f0c45a; text-decoration: none; }
+.cap { font-family: Jos; font-size: 13px; letter-spacing: .04em; color: rgba(244,227,192,.62); }
+.done { display:flex; align-items:center; gap:10px; font-family: Jos; font-size: 12px; letter-spacing: .3em; color:#8fbf6a; margin-bottom: 18px; }
+.done::after { content:''; flex:1; height:1px; background: rgba(143,191,106,.25); }
+img { display:block; }

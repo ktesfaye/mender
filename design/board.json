@@ -1239,6 +1239,531 @@
         }
       ],
       "brief": "See design/lead/BRIEF.md. Round one: three concepts from different families (council fire, slipways, roads to the gate)."
+    },
+    {
+      "id": "pictures-in-what-it-said",
+      "name": "pictures in what it said",
+      "about": "",
+      "state": "settled",
+      "plan": [
+        {
+          "part": "tall things, each with writing",
+          "caption": "cover flow, swiped sideways; up/down always scrolls the answer; works in old answers too",
+          "states": [],
+          "pass": "19b"
+        },
+        {
+          "part": "wide photos, each with writing",
+          "caption": "windows the width of the column, photo drifting slower than the words",
+          "states": [],
+          "pass": "22b"
+        },
+        {
+          "part": "a bunch with no writing",
+          "caption": "pixel collage, tiles tilt toward you when pointed at",
+          "states": [],
+          "pass": "21b"
+        },
+        {
+          "part": "one picture on its own",
+          "caption": "stands wide where it was written",
+          "states": [],
+          "pass": "23"
+        },
+        {
+          "part": "screenshots and charts",
+          "caption": "whole, uncropped, thin edge, no effects, press opens full size",
+          "states": [],
+          "pass": "24b"
+        },
+        {
+          "part": "arriving",
+          "caption": "every picture builds in from big village pixels",
+          "states": [],
+          "pass": "21b"
+        }
+      ],
+      "questions": [
+        {
+          "ask": "three ways a picture sits in an answer",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "01",
+              "name": "leads the line",
+              "image": "pictures/01-leads-the-line.png",
+              "variants": [],
+              "said": "A small, uncropped picture leads its own list entry, like a catalogue; the writing stays a list.",
+              "page": "pictures/01-leads-the-line.html",
+              "at": "2026-12-02T06:43:02.355Z"
+            },
+            {
+              "id": "02b",
+              "name": "bookshop table",
+              "image": "pictures/02b-bookshop-table.png",
+              "variants": [
+                {
+                  "name": "draft, covers at different heights",
+                  "image": "pictures/02-bookshop-table.png"
+                }
+              ],
+              "said": "When every entry has a picture, the list becomes a spread of big pictures standing on one line, names under them.",
+              "page": "pictures/02b-bookshop-table.html",
+              "at": "2026-12-02T06:43:02.405Z"
+            },
+            {
+              "id": "03b",
+              "name": "pointed at",
+              "image": "pictures/03b-pointed-at.png",
+              "variants": [
+                {
+                  "name": "draft, held picture too far off",
+                  "image": "pictures/03-pointed-at.png"
+                }
+              ],
+              "said": "The writing stays tight with a tiny peek on each line and a strip at the foot; pointing at a name holds its picture up big beside it.",
+              "page": "pictures/03b-pointed-at.html",
+              "at": "2026-12-02T06:43:02.440Z"
+            }
+          ]
+        },
+        {
+          "ask": "with writing round each one",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "04b",
+              "name": "leads the line",
+              "image": "pictures/04b-leads-the-line.png",
+              "variants": [
+                {
+                  "name": "draft, covers too big",
+                  "image": "pictures/04-leads-the-line.png"
+                }
+              ],
+              "said": "Each paragraph has its small cover in front of it, like a magazine's picks.",
+              "page": "pictures/04b-leads-the-line.html",
+              "at": "2026-12-02T06:45:28.124Z"
+            },
+            {
+              "id": "05",
+              "name": "bookshop table",
+              "image": "pictures/05-bookshop-table.png",
+              "variants": [],
+              "said": "Big covers in a row, each one's paragraph set under it like a staff-pick card.",
+              "page": "pictures/05-bookshop-table.html",
+              "at": "2026-12-02T06:45:28.217Z"
+            },
+            {
+              "id": "06c",
+              "name": "pointed at",
+              "image": "pictures/06c-pointed-at.png",
+              "variants": [
+                {
+                  "name": "draft, cover over the writing",
+                  "image": "pictures/06-pointed-at.png"
+                },
+                {
+                  "name": "draft, cover clipped",
+                  "image": "pictures/06b-pointed-at.png"
+                }
+              ],
+              "said": "Writing flows as normal with a tiny peek per line and a strip at the foot; pointing at a name holds its cover up in the margin.",
+              "page": "pictures/06c-pointed-at.html",
+              "at": "2026-12-02T06:45:28.295Z"
+            }
+          ]
+        },
+        {
+          "ask": "another batch",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "07",
+              "name": "headed entries",
+              "image": "pictures/07-illuminated.png",
+              "variants": [],
+              "said": "The name becomes a heading beside its cover and the writing wraps round it, so each pick reads as its own small entry.",
+              "page": "pictures/07-illuminated.html",
+              "at": "2026-12-02T06:47:36.367Z"
+            },
+            {
+              "id": "08",
+              "name": "the lead and the rest",
+              "image": "pictures/08-editorial.png",
+              "variants": [],
+              "said": "The first pick gets a big cover and room; the rest sit small in a row under a rule, like a magazine's feature and sidebar.",
+              "page": "pictures/08-editorial.html",
+              "at": "2026-12-02T06:47:36.408Z"
+            },
+            {
+              "id": "09c",
+              "name": "fanned hand",
+              "image": "pictures/09c-fanned-hand.png",
+              "variants": [
+                {
+                  "name": "draft, clipped",
+                  "image": "pictures/09-fanned-hand.png"
+                },
+                {
+                  "name": "draft, still clipped",
+                  "image": "pictures/09b-fanned-hand.png"
+                }
+              ],
+              "said": "All the pictures held up together as a fanned hand, the writing numbered under it.",
+              "page": "pictures/09c-fanned-hand.html",
+              "at": "2026-12-02T06:47:36.446Z"
+            },
+            {
+              "id": "10b",
+              "name": "lit by it",
+              "image": "pictures/10b-lit-by-it.png",
+              "variants": [
+                {
+                  "name": "draft, read as boxes",
+                  "image": "pictures/10-lit-by-it.png"
+                }
+              ],
+              "said": "Each cover throws a faint glow of its own colour onto the wood around it.",
+              "page": "pictures/10b-lit-by-it.html",
+              "at": "2026-12-02T06:47:36.484Z"
+            }
+          ]
+        },
+        {
+          "ask": "where the pictures live, with lots of them",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "11",
+              "name": "the stage",
+              "image": "pictures/11-the-stage.png",
+              "variants": [],
+              "said": "One big picture stands beside the answer and changes to whichever paragraph you're reading; the rest dim.",
+              "page": "pictures/11-the-stage.html",
+              "at": "2026-12-02T06:52:00.645Z"
+            },
+            {
+              "id": "12b",
+              "name": "the pile at the end",
+              "image": "pictures/12b-pinned-after.png",
+              "variants": [
+                {
+                  "name": "draft, ran off the bottom",
+                  "image": "pictures/12-pinned-after.png"
+                }
+              ],
+              "said": "The writing stays unbroken with numbered marks; every picture is laid out together in a loose pile under it.",
+              "page": "pictures/12b-pinned-after.html",
+              "at": "2026-12-02T06:52:00.706Z"
+            },
+            {
+              "id": "13b",
+              "name": "in the sentence",
+              "image": "pictures/13b-in-the-sentence.png",
+              "variants": [
+                {
+                  "name": "draft, with a hint line",
+                  "image": "pictures/13-in-the-sentence.png"
+                }
+              ],
+              "said": "Each picture is a word-sized chip in the line; pressing one unfolds it big right there, pushing the writing down.",
+              "page": "pictures/13b-in-the-sentence.html",
+              "at": "2026-12-02T06:52:00.756Z"
+            },
+            {
+              "id": "14b",
+              "name": "what it showed you",
+              "image": "pictures/14b-what-it-showed.png",
+              "variants": [
+                {
+                  "name": "draft, over the old column",
+                  "image": "pictures/14-what-it-showed.png"
+                }
+              ],
+              "said": "The answer is only writing; the pictures move to the right column as a contact sheet, lit for whichever name you point at.",
+              "page": "pictures/14b-what-it-showed.html",
+              "at": "2026-12-02T06:52:00.798Z"
+            }
+          ]
+        },
+        {
+          "ask": "pictures big and in the answer",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "16",
+              "name": "the shelf",
+              "image": "pictures/16-the-shelf-places.png",
+              "variants": [
+                {
+                  "name": "books",
+                  "image": "pictures/16-the-shelf-books.png"
+                }
+              ],
+              "said": "A row of big pictures, writing under each, sliding sideways when there are more than fit.",
+              "page": "pictures/16-the-shelf.html",
+              "at": "2026-12-02T06:57:02.120Z"
+            },
+            {
+              "id": "17b",
+              "name": "the collage",
+              "image": "pictures/17b-the-collage-places.png",
+              "variants": [
+                {
+                  "name": "books",
+                  "image": "pictures/17b-the-collage-books.png"
+                },
+                {
+                  "name": "draft, places",
+                  "image": "pictures/17-the-collage-places.png"
+                },
+                {
+                  "name": "draft, books",
+                  "image": "pictures/17-the-collage-books.png"
+                }
+              ],
+              "said": "The pictures tile the column edge to edge, the first one biggest, with each one's writing set on the picture itself.",
+              "page": "pictures/17b-the-collage.html",
+              "at": "2026-12-02T06:57:02.256Z"
+            },
+            {
+              "id": "18b",
+              "name": "full bleed",
+              "image": "pictures/18-bands-places.png",
+              "variants": [
+                {
+                  "name": "books, glow instead of a band",
+                  "image": "pictures/18b-bands-books.png"
+                },
+                {
+                  "name": "draft, books as brown bands",
+                  "image": "pictures/18-bands-books.png"
+                }
+              ],
+              "said": "Each pick is the picture across the whole column, its writing laid over it, read like a travel piece scrolled down.",
+              "page": "pictures/18b-bands.html",
+              "at": "2026-12-02T06:57:02.338Z"
+            }
+          ]
+        },
+        {
+          "ask": "fancy, moving, pictures first",
+          "state": "settled",
+          "picked": [
+            "19b",
+            "21b",
+            "22b"
+          ],
+          "passes": [
+            {
+              "id": "19b",
+              "name": "cover flow",
+              "image": "pictures/19b-cover-flow-books.png",
+              "variants": [
+                {
+                  "name": "film, books",
+                  "image": "pictures/19b-cover-flow-books.mp4"
+                },
+                {
+                  "name": "places",
+                  "image": "pictures/19b-cover-flow-places.png"
+                },
+                {
+                  "name": "film, places",
+                  "image": "pictures/19b-cover-flow-places.mp4"
+                },
+                {
+                  "name": "draft",
+                  "image": "pictures/19-cover-flow-books.png"
+                }
+              ],
+              "said": "The pictures fly in and stand in a 3D row on a wet-looking floor; scrolling turns it, and the one facing you has its writing set large underneath.",
+              "page": "pictures/19b-cover-flow.html",
+              "at": "2026-12-02T07:16:57.927Z"
+            },
+            {
+              "id": "20b",
+              "name": "the line",
+              "image": "pictures/20b-the-line-places.png",
+              "variants": [
+                {
+                  "name": "film, places",
+                  "image": "pictures/20b-the-line-places.mp4"
+                },
+                {
+                  "name": "books",
+                  "image": "pictures/20b-the-line-books.png"
+                },
+                {
+                  "name": "film, books",
+                  "image": "pictures/20b-the-line-books.mp4"
+                },
+                {
+                  "name": "draft",
+                  "image": "pictures/20-the-line-books.png"
+                }
+              ],
+              "said": "Each picture drops onto a cord as a print, the cord bounces, and the photo develops out of the dark; pointing at one lifts it into lantern light.",
+              "page": "pictures/20b-the-line.html",
+              "at": "2026-12-02T07:16:57.969Z"
+            },
+            {
+              "id": "21b",
+              "name": "pixel resolve",
+              "image": "pictures/21b-pixel-resolve-places.png",
+              "variants": [
+                {
+                  "name": "film, places",
+                  "image": "pictures/21b-pixel-resolve-places.mp4"
+                },
+                {
+                  "name": "books",
+                  "image": "pictures/21b-pixel-resolve-books.png"
+                },
+                {
+                  "name": "film, books",
+                  "image": "pictures/21b-pixel-resolve-books.mp4"
+                }
+              ],
+              "said": "The collage builds itself out of big village pixels that sharpen into the photo, tile after tile; pointing at one tilts it toward you with a glint.",
+              "page": "pictures/21b-pixel-resolve.html",
+              "at": "2026-12-02T07:16:58.007Z"
+            },
+            {
+              "id": "22b",
+              "name": "windows",
+              "image": "pictures/22b-windows-places.png",
+              "variants": [
+                {
+                  "name": "film, places",
+                  "image": "pictures/22b-windows-places.mp4"
+                },
+                {
+                  "name": "books",
+                  "image": "pictures/22b-windows-books.png"
+                },
+                {
+                  "name": "film, books",
+                  "image": "pictures/22b-windows-books.mp4"
+                }
+              ],
+              "said": "Each pick is a window the width of the column; scrolling past, the photo drifts slower than the writing so it has depth, and the words slide in as it arrives.",
+              "page": "pictures/22b-windows.html",
+              "at": "2026-12-02T07:16:58.060Z"
+            }
+          ]
+        },
+        {
+          "ask": "the quieter cases",
+          "state": "settled",
+          "picked": [
+            "23",
+            "24b"
+          ],
+          "passes": [
+            {
+              "id": "23",
+              "name": "one picture, big",
+              "image": "pictures/23-one-picture-places.png",
+              "variants": [
+                {
+                  "name": "film",
+                  "image": "pictures/23-one-picture-places.mp4"
+                }
+              ],
+              "said": "A single picture stands wide in the answer where it was written, builds in from pixels and drifts in slowly.",
+              "page": "pictures/23-one-picture.html",
+              "at": "2026-12-02T07:32:24.379Z"
+            },
+            {
+              "id": "24b",
+              "name": "screenshots and charts",
+              "image": "pictures/24b-screenshot-places.png",
+              "variants": [
+                {
+                  "name": "draft, chart pushed off",
+                  "image": "pictures/24-screenshot-places.png"
+                }
+              ],
+              "said": "Things to read are shown whole and uncropped with a thin edge, no effects, and open full size on a press.",
+              "page": "pictures/24b-screenshot.html",
+              "at": "2026-12-02T07:32:24.433Z"
+            }
+          ]
+        }
+      ],
+      "never": [
+        "pictures shrunk, hidden behind hover, one at a time, piled at the end or moved out of the answer",
+        "small cover parked beside its paragraph, rearranged"
+      ],
+      "notes": [
+        {
+          "said": "these are terrible, wtf kind of suggestion is removing all the images and putting them on the side",
+          "on": "where the pictures live, with lots of them",
+          "at": "2026-12-02T06:55:18.195Z"
+        },
+        {
+          "said": "these still look the same, show me different implementation ideas, also keep in mind there can be a bunch of images",
+          "on": "another batch",
+          "at": "2026-12-02T06:55:18.255Z"
+        }
+      ],
+      "brief": ""
+    },
+    {
+      "id": "a-team-at-work",
+      "name": "a team at work",
+      "about": "",
+      "state": "drawing",
+      "plan": [],
+      "questions": [
+        {
+          "ask": "what a big job looks like in the yard",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "01b",
+              "name": "while they work",
+              "image": "team/01b-team-working.png",
+              "variants": [
+                {
+                  "name": "first draft",
+                  "image": "team/01-team-working.png"
+                }
+              ],
+              "said": "Today's yard kept as it is, plus what the team says to each other, the model each one is on, and how much of the usage cap is gone.",
+              "page": "team/01b-team-working.html",
+              "at": "2026-12-27T04:24:12.459Z"
+            }
+          ]
+        },
+        {
+          "ask": "what you come back to",
+          "state": "open",
+          "picked": [],
+          "passes": [
+            {
+              "id": "02",
+              "name": "when you come back",
+              "image": "team/02-team-back.png",
+              "variants": [],
+              "said": "What got done on top, and the team's own ideas under it as extras to try, keep or turn down, none of them in the app yet.",
+              "page": "team/02-team-back.html",
+              "at": "2026-12-27T04:24:12.498Z"
+            }
+          ]
+        }
+      ],
+      "never": [],
+      "notes": [],
+      "brief": ""
     }
   ]
 }

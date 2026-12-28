@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.list { display:flex; flex-direction:column; gap: 10px; max-width: 1080px; }
+.list p { margin:0; }
+.list p.on a { text-shadow: 0 0 14px rgba(240,196,90,.45); }
+.right { position:absolute; left: 1545px; top: 140px; width: 235px; bottom: 150px; background: linear-gradient(#16110b, #140f0a); padding: 10px 0 0 18px; box-sizing:border-box; }
+.right h { display:block; font-family: Jos; font-size: 11.5px; letter-spacing: .3em; color: rgba(244,227,192,.55); margin-bottom: 14px; }
+.sheet { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 8px; width: 200px; }
+.sheet img { width: 100%; box-shadow: 0 6px 14px rgba(0,0,0,.55), 0 0 0 1px rgba(244,227,192,.10); border-radius: 2px; opacity:.75; }
+.sheet img.on { opacity: 1; box-shadow: 0 6px 14px rgba(0,0,0,.55), 0 0 0 1.5px #f0c45a; transform: scale(1.08); }
+.right .rest { margin-top: 26px; font-family: Jos; font-size: 11.5px; letter-spacing: .3em; color: rgba(244,227,192,.35); }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="list" id="b"></div></div>
+<div class="right"><h>WHAT IT SHOWED YOU</h><div class="sheet" id="s"></div><h style="margin-top:30px">WHAT IT'S AFTER</h><div style="font-family:Corm;font-style:italic;font-size:19px;line-height:1.3;color:#f3e6cc;width:200px">Easy-going books he'd actually finish</div></div></div>
+<script src="text8.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p class="${i==5?'on':''}"><a>${t}</a> by ${a} ${s}</p>`).join('');
+s.innerHTML = BOOKS.map(([c],i) => `<img class="${i==5?'on':''}" src="covers/${c}.jpg">`).join('');
+</script>

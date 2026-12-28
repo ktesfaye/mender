@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.col { right: -300px; width: auto; }
+.row { display:flex; gap: 30px; margin-top: 22px; overflow: hidden; }
+.card { flex: none; width: var(--w); }
+.card img { width: 100%; height: 300px; object-fit: cover; border-radius: 3px; box-shadow: 0 16px 34px rgba(0,0,0,.65), 0 0 0 1px rgba(244,227,192,.1); }
+.card .t { margin-top: 16px; font-size: 18px; }
+.card .by { font-size: 13px; color: rgba(244,227,192,.5); margin: 2px 0 8px; font-family: Jos; letter-spacing: .08em; }
+.card .s { font-size: 15px; line-height: 1.55; color: rgba(244,227,192,.8); }
+.fade { position:absolute; right: 0; top: 0; bottom: 0; width: 240px; background: linear-gradient(90deg, transparent, #120d08 85%); pointer-events:none; }
+.clip { position:absolute; left: 352px; top: 140px; width: 1180px; bottom: 100px; overflow: hidden; }
+</style>
+<div class="win"><div class="wipe"></div><div class="clip"><div class="col" style="left:18px; top:46px; width: 1600px">
+<div class="done" style="width:1150px">DONE</div><p id="intro" style="width:1150px"></p><div class="row" id="b"></div></div><div class="fade"></div></div></div>
+<script src="text8.js"></script><script src="sets.js"></script><script>
+intro.textContent = SET.intro;
+b.innerHTML = SET.items.map(x => `<div class="card" style="--w:${x.tall?200:380}px"><img src="${x.img}"><div class="t"><a>${x.t}</a></div><div class="by">${x.by}</div><div class="s">${x.s}</div></div>`).join('');
+</script>

@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.view { position:absolute; left: 352px; top: 150px; width: 1180px; bottom: 120px; overflow: hidden; }
+.scroll { position:absolute; left: 18px; right: 30px; top: 30px; }
+.band { position: relative; height: 330px; margin-bottom: 26px; border-radius: 6px; overflow: hidden; }
+.band .pic { position:absolute; left: 0; right: 0; top: -22%; height: 144%; background-size: cover; background-position: center; will-change: transform; }
+.band .shade { position:absolute; inset:0; background: linear-gradient(90deg, rgba(10,7,4,.88) 0%, rgba(10,7,4,.5) 42%, transparent 72%); }
+.band .txt { position:absolute; left: 36px; bottom: 34px; max-width: 560px; }
+.band .t { font-size: 30px; color: #f0c45a; }
+.band .by { font-family: Jos; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: rgba(244,227,192,.65); margin: 6px 0 12px; }
+.band .s { font-size: 16.5px; line-height: 1.6; color: rgba(244,227,192,.95); }
+.band.tall .pic { filter: blur(36px) saturate(1.4) brightness(.6); transform-origin: center; }
+.band.tall .cover { position:absolute; right: 70px; top: 50%; height: 270px; margin-top: -135px; box-shadow: 0 26px 50px rgba(0,0,0,.7); border-radius: 2px; will-change: transform; }
+.band.tall .shade { background: linear-gradient(90deg, rgba(10,7,4,.8) 0%, rgba(10,7,4,.3) 60%, transparent 90%); }
+.edge { position:absolute; left:0; right:0; height: 60px; pointer-events:none; z-index: 3; }
+</style>
+<div class="win"><div class="wipe"></div>
+<div class="view" id="vw"><div class="scroll" id="sc"><div class="done">DONE</div><p id="intro"></p><div id="b"></div></div></div></div>
+<script src="text8.js"></script><script src="sets.js"></script><script src="fx.js"></script><script>
+intro.textContent = SET.intro;
+const items = SET.items.slice(0, 5);
+b.innerHTML = items.map(x => `<div class="band ${x.tall?'tall':''}"><div class="pic" style="background-image:url(${x.img})"></div><div class="shade"></div>${x.tall?`<img class="cover" src="${x.img}">`:''}<div class="txt"><div class="t">${x.t}</div><div class="by">${x.by}</div><div class="s">${x.s}</div></div></div>`).join('');
+const bands = [...b.children];
+const VH = vw.clientHeight;
+const max = sc.scrollHeight - VH + 40;
+let live = null;
+function render(t) {
+  const y = live ?? keys(t, [[0,0],[1.2,0],[9,max],[10,max]]);
+  sc.style.transform = `translateY(${-y}px)`;
+  bands.forEach((band, i) => {
+    const top = band.offsetTop + sc.offsetTop - y, mid = top + band.offsetHeight/2;
+    const rel = (mid - VH/2) / VH; // -1..1 around centre
+    band.querySelector('.pic').style.transform = `translateY(${rel*-70}px) scale(${1.06 - Math.abs(rel)*.04})`;
+    const cv = band.querySelector('.cover'); if (cv) cv.style.transform = `translateY(${rel*40}px) rotate(${rel*-4}deg)`;
+    const inn = clamp(1 - (top - VH*.55) / (VH*.35));
+    const tx = band.querySelector('.txt'); tx.style.opacity = inn; tx.style.transform = `translateX(${(1-ease(inn))*-40}px)`;
+    band.style.opacity = clamp((VH - top) / 160);
+  });
+}
+vw.addEventListener('wheel', e => { e.preventDefault(); live = clamp((live ?? 0) + e.deltaY, 0, max); render(0); }, { passive: false });
+run(render, 10);
+</script>

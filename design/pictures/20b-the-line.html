@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+@font-face { font-family: Hand; src: url(pretty-neat-400-normal.woff2); }
+.yardline { position: relative; height: 300px; margin-top: 10px; }
+svg { position:absolute; left:0; top:0; overflow: visible; }
+.print { position:absolute; width: var(--w); background: #efe4cc; padding: 9px 9px 0; box-sizing: border-box; transform-origin: 50% 0; box-shadow: 0 18px 30px rgba(0,0,0,.6); }
+.print .ph { width: 100%; height: var(--h); overflow: hidden; background: #1b120a; }
+.print img { width: 100%; height: 100%; object-fit: cover; display:block; }
+.print .cap { font-family: Hand; font-size: 18px; line-height: 1.05; color: #3a2a1a; padding: 6px 2px 8px; }
+.peg { position:absolute; width: 10px; height: 26px; left: 50%; top: -16px; margin-left: -5px; background: linear-gradient(90deg, #b88a55, #d9b07a 50%, #a77b48); border-radius: 2px; box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+.glow { position:absolute; inset: -30px -20px; background: radial-gradient(ellipse at 50% 30%, rgba(255,200,120,.22), transparent 65%); pointer-events:none; }
+.list { display:grid; grid-template-columns: 1fr 1fr; gap: 14px 46px; max-width: 1110px; margin-top: 26px; }
+.list p { margin: 0; transition: none; }
+.list .n { font-family: Hand; color: #e9b84f; font-size: 20px; margin-right: 6px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p>
+<div class="yardline" id="yl"><svg width="1110" height="120" id="sv"><path id="cord" fill="none" stroke="#8a6a44" stroke-width="2.2"/><path id="cord2" fill="none" stroke="rgba(0,0,0,.35)" stroke-width="2" transform="translate(0,5)"/></svg></div>
+<div class="list" id="b"></div></div></div>
+<script src="text8.js"></script><script src="sets.js"></script><script src="fx.js"></script><script>
+intro.textContent = SET.intro;
+const N = SET.items.length, tall = SET.items[0].tall, L = 1110;
+const per = Math.min(N, tall ? 8 : 5);
+const W = tall ? 118 : 196, H = tall ? 172 : 136;
+const sag = 46, y0 = 18;
+const cy = x => y0 + sag * (1 - Math.pow((x - L/2)/(L/2), 2));
+const prints = SET.items.slice(0, per).map((x,i) => {
+  const d = document.createElement('div'); d.className = 'print';
+  d.style.setProperty('--w', W+'px'); d.style.setProperty('--h', H+'px');
+  d.innerHTML = `<div class="glow"></div><div class="ph"><img src="${x.img}"></div><div class="cap">${tall ? x.by.split(" ").pop() : x.t}</div><div class="peg"></div>`;
+  yl.appendChild(d); return d; });
+const paras = SET.items.map((x,i) => { const p = document.createElement('p'); p.innerHTML = `<span class="n">${i+1}</span><a>${x.t}</a> ${tall ? 'by' : 'in'} ${x.by}. ${x.s}`; b.appendChild(p); return p; });
+const xs = prints.map((_,i) => (L / per) * (i + .5));
+const H0 = [[0,-1],[5.6,-1],[6.0,2],[8.2,2],[8.6,-1]];
+function render(t) {
+  // cord: a slight bounce each time a print lands
+  let bounce = 0;
+  prints.forEach((_,i) => { const land = .5 + i*.45 + .55; const k = t - land; if (k > 0 && k < 1.2) bounce += Math.sin(k*14) * Math.exp(-k*4) * 6; });
+  let dpath = ''; for (let x=0; x<=L; x+=10) dpath += (x? 'L':'M') + x + ' ' + (cy(x) + bounce * Math.sin(Math.PI*x/L));
+  cord.setAttribute('d', dpath); cord2.setAttribute('d', dpath);
+  const hov = Math.round(keys(t, [[0,-1],[5.5,-1],[5.51,2],[8.2,2],[8.21,-1]]));
+  const hk = clamp(Math.min(seg(t,5.5,6.0), 1 - seg(t,8.2,8.7)));
+  prints.forEach((p,i) => {
+    const st = .5 + i*.45, f = seg(t, st, st+.55);
+    const x = xs[i], y = cy(x) + bounce * Math.sin(Math.PI*x/L);
+    const drop = (1 - outBack(f)) * -260;
+    const sway = Math.sin(t*1.3 + i*1.7) * 2.2 * f + (1-f)*(i%2? 9 : -9);
+    const isH = i === 2 ? hk : 0;
+    p.style.left = (x - W/2) + 'px'; p.style.top = (y + drop - 6) + 'px';
+    p.style.opacity = clamp(f*3);
+    p.style.transform = `rotate(${sway*(1-isH)}deg) scale(${1 + .16*isH}) translateY(${isH*-8}px)`;
+    p.style.zIndex = isH > 0 ? 9 : 1;
+    p.style.boxShadow = `0 ${18+isH*20}px ${30+isH*30}px rgba(0,0,0,${.6+.15*isH})`;
+    const dev = seg(t, st+.4, st+2.2);
+    p.querySelector('img').style.filter = `sepia(${1-dev}) brightness(${.15 + .85*ease(dev)}) contrast(${1.4 - .4*dev}) saturate(${dev})`;
+    p.querySelector('.glow').style.opacity = isH;
+  });
+  paras.forEach((q,i) => { const a = seg(t, .9 + i*.45, 1.6 + i*.45); q.style.opacity = a * (hk > 0 && i !== 2 ? 1 - .55*hk : 1); q.style.transform = `translateY(${(1-a)*8}px)`; });
+}
+run(render, 10);
+</script>

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.list { display:flex; flex-direction:column; gap: 10px; max-width: 1080px; }
+.list p { margin:0; }
+sup { font-family: Pix; font-size: 9px; color: #120d08; background:#e9b84f; padding: 1px 4px; margin-left: 5px; border-radius: 2px; vertical-align: 4px; }
+.wall { margin-top: 34px; display:flex; gap: 0; align-items:flex-end; padding-left: 10px; }
+.wall figure { margin: 0 0 0 -6px; position: relative; transform-origin: 50% 100%; }
+.wall figure:first-child { margin-left:0; }
+.wall img { width: 104px; box-shadow: 0 16px 30px rgba(0,0,0,.7), 0 0 0 1px rgba(244,227,192,.12); border-radius: 2px; }
+.wall .n { position:absolute; left: 8px; top: 8px; font-family: Pix; font-size: 10px; color:#120d08; background:#e9b84f; padding: 2px 5px; border-radius:2px; }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p><div class="list" id="b"></div><div class="wall" id="w"></div></div></div>
+<script src="text8.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p><a>${t}</a><sup>${i+1}</sup> by ${a} ${s}</p>`).join('');
+const rot = [-4,2,-2,3,-3,1,-1,4], up=[0,10,4,14,2,8,0,6];
+w.innerHTML = BOOKS.map(([c],i) => `<figure style="transform: rotate(${rot[i]}deg) translateY(${-up[i]}px); z-index:${i%2?2:1}"><img src="covers/${c}.jpg"><span class="n">${i+1}</span></figure>`).join('');
+</script>

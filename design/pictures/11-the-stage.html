@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+.wrap { display:grid; grid-template-columns: 300px 1fr; gap: 44px; margin-top: 8px; }
+.stage { position: relative; }
+.stage .big { width: 300px; box-shadow: 0 24px 50px rgba(0,0,0,.7), 0 0 0 1px rgba(244,227,192,.12); border-radius: 3px; }
+.stage .cap { margin-top: 12px; font-family: Jos; font-size: 12px; letter-spacing: .25em; color: rgba(244,227,192,.5); }
+.ticks { display:flex; gap: 6px; margin-top: 10px; }
+.ticks span { width: 22px; height: 3px; background: rgba(244,227,192,.18); }
+.ticks span.on { background: #f0c45a; }
+.list { display:flex; flex-direction:column; gap: 14px; max-width: 760px; }
+.list p { margin:0; opacity: .42; transition: opacity .3s; }
+.list p.on { opacity: 1; }
+.list p.on a { text-shadow: 0 0 14px rgba(240,196,90,.4); }
+</style>
+<div class="win"><div class="wipe"></div><div class="col">
+<div class="done">DONE</div><p id="intro"></p>
+<div class="wrap"><div class="stage"><img class="big" src="covers/pir.jpg"><div class="ticks" id="t"></div><div class="cap">6 OF 8 · PIRANESI</div></div><div class="list" id="b"></div></div></div></div>
+<script src="text8.js"></script><script>
+intro.textContent = INTRO;
+b.innerHTML = BOOKS.map(([c,t,a,s],i) => `<p class="${i==5?'on':''}"><a>${t}</a> by ${a} ${s}</p>`).join('');
+t.innerHTML = BOOKS.map((_,i) => `<span class="${i==5?'on':''}"></span>`).join('');
+</script>
