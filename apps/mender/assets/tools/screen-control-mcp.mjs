@@ -141,7 +141,7 @@ const TOOLS = [
       'Brings an app to the front, launching it first if it is not already running. Do this before clicking into it, the same way a person would switch windows first.',
     inputSchema: {
       type: 'object',
-      properties: { name: { type: 'string', description: 'The app’s name, e.g. "Arc" or "System Settings"' } },
+      properties: { name: { type: 'string', description: 'The app’s name, e.g. "Zen" or "System Settings"' } },
       required: ['name'],
       additionalProperties: false,
     },
